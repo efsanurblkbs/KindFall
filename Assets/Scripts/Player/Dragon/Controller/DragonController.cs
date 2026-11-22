@@ -167,6 +167,8 @@ namespace KindFall.Player.Dragon
         private float lastStaminaConsumeTime = -10f;
         private float nextFireTime;
         private PrincessController carriedPrincess;
+        private int originalSortingOrder;
+        private bool hasStoredSortingOrder;
 
         #region Unity Lifecycle
         private void Awake()
@@ -404,6 +406,7 @@ namespace KindFall.Player.Dragon
 
         /// <summary>
         /// Ejderhanın oyun boyunca yere temas etmemesi için zeminle minimum boşluğu korur.
+        /// Prenses taşınırken Prenses'in zeminin altına girmemesi için ekstra yükseklik bırakır.
         /// </summary>
         public bool IsNearGround()
         {
@@ -412,7 +415,8 @@ namespace KindFall.Player.Dragon
                 ? new Vector2(mainCollider.bounds.center.x, mainCollider.bounds.min.y)
                 : (Vector2)transform.position;
 
-            RaycastHit2D hit = Physics2D.BoxCast(origin, groundCheckSize, 0f, Vector2.down, minGroundClearance, groundLayer);
+            float clearance = IsCarryingPrincess ? minGroundClearance + 1.45f : minGroundClearance;
+            RaycastHit2D hit = Physics2D.BoxCast(origin, groundCheckSize, 0f, Vector2.down, clearance, groundLayer);
             return hit.collider != null;
         }
 
@@ -533,16 +537,31 @@ namespace KindFall.Player.Dragon
                 Physics2D.IgnoreCollision(mainCollider, carriedPrincess.MainCollider, true);
             }
 
+            if (carriedPrincess.StateMachine != null && carriedPrincess.JumpState != null)
+            {
+                carriedPrincess.StateMachine.ChangeState(carriedPrincess.JumpState);
+            }
+
             carriedPrincess.enabled = false;
+
+            if (spriteRenderer != null)
+            {
+                originalSortingOrder = spriteRenderer.sortingOrder;
+                hasStoredSortingOrder = true;
+                SpriteRenderer princessSr = carriedPrincess.GetComponentInChildren<SpriteRenderer>();
+                if (princessSr != null)
+                {
+                    spriteRenderer.sortingOrder = princessSr.sortingOrder + 1;
+                }
+            }
 
             if (carriedPrincess.Rb != null)
             {
                 carriedPrincess.Rb.linearVelocity = Vector2.zero;
                 carriedPrincess.Rb.gravityScale = 0f;
-                carriedPrincess.Rb.bodyType = RigidbodyType2D.Kinematic;
+                carriedPrincess.Rb.bodyType = RigidbodyType2D.Dynamic;
             }
 
-            carriedPrincess.transform.position = GetCarryAnchorPosition();
             if (anim != null) anim.SetBool("IsCarrying", true);
             OnPrincessCarryChanged?.Invoke(true, carriedPrincess);
             return true;
@@ -557,6 +576,14 @@ namespace KindFall.Player.Dragon
 
             PrincessController released = carriedPrincess;
             carriedPrincess = null;
+
+            if (hasStoredSortingOrder && spriteRenderer != null)
+            {
+                spriteRenderer.sortingOrder = originalSortingOrder;
+                hasStoredSortingOrder = false;
+            }
+
+            released.transform.rotation = Quaternion.identity;
 
             if (released.Rb != null)
             {
@@ -581,44 +608,79 @@ namespace KindFall.Player.Dragon
             if (carriedPrincess == null) return;
 
             Vector3 targetPos = GetCarryAnchorPosition();
+            targetPos.y += Mathf.Sin(Time.time * 9f) * 0.025f;
+
+            // Taşınan Prenses'in ayakları asla zeminin altına inmesin
+            if (groundLayer.value != 0)
+            {
+                float halfH = carriedPrincess.MainCollider != null ? carriedPrincess.MainCollider.bounds.extents.y : 0.8f;
+                RaycastHit2D hit = Physics2D.Raycast(new Vector2(targetPos.x, targetPos.y + 0.5f), Vector2.down, 4.0f, groundLayer);
+                if (hit.collider != null)
+                {
+                    float minAllowedY = hit.point.y + halfH + 0.02f;
+                    if (targetPos.y < minAllowedY)
+                    {
+                        targetPos.y = minAllowedY;
+                    }
+                }
+            }
+
             if (carriedPrincess.Rb != null)
             {
-                carriedPrincess.Rb.MovePosition(targetPos);
+                Vector2 delta = (Vector2)targetPos - carriedPrincess.Rb.position;
+                Vector2 desiredVel = rb.linearVelocity + (delta * 28f);
+                carriedPrincess.Rb.linearVelocity = Vector2.ClampMagnitude(desiredVel, 28f);
+
+                // Prenses bir engele/duvara takıldığında Ejderha da aynı yöne doğru içinden geçip gitmesin
+                if (Mathf.Abs(delta.x) > 0.30f && delta.x * rb.linearVelocityX > 0f)
+                {
+                    rb.linearVelocityX = 0f;
+                }
+                if (Mathf.Abs(delta.y) > 0.40f && delta.y * rb.linearVelocityY > 0f)
+                {
+                    rb.linearVelocityY = 0f;
+                }
             }
             else
             {
                 carriedPrincess.transform.position = targetPos;
             }
+
+            // Prenses'in yönünü Ejderha ile uyumlu tut (pelerini uçuş yönünün tersine savrulur)
+            if (carriedPrincess.IsFacingRight != IsFacingRight)
+            {
+                carriedPrincess.CheckFlip(IsFacingRight ? 1f : -1f);
+            }
+
+            // Doğal sarkaç salınımı (hıza göre hafifçe geriye doğru eğilir)
+            float targetTilt = Mathf.Clamp(-rb.linearVelocityX * 2.0f, -15f, 15f);
+            carriedPrincess.transform.rotation = Quaternion.Lerp(
+                carriedPrincess.transform.rotation,
+                Quaternion.Euler(0f, 0f, targetTilt),
+                10f * Time.fixedDeltaTime
+            );
         }
 
         private Vector3 GetCarryAnchorPosition()
         {
-            return carryAnchor != null
-                ? carryAnchor.position
-                : transform.position + new Vector3(0f, -0.95f, 0f);
+            float facingSign = IsFacingRight ? 1f : -1f;
+            return transform.position + new Vector3(facingSign * 0.14f, -0.82f, 0f);
         }
 
         private PrincessController FindNearbyPrincess()
         {
-            if (princessLayer.value != 0)
-            {
-                Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, carryDetectRadius, princessLayer);
-                foreach (Collider2D hit in hits)
-                {
-                    if (hit.TryGetComponent(out PrincessController princess))
-                    {
-                        return princess;
-                    }
-                }
-            }
+            float facingSign = IsFacingRight ? 1f : -1f;
+            Vector2 clawPos = (Vector2)transform.position + new Vector2(facingSign * 0.16f, -0.35f);
+            float maxGrabDist = Mathf.Min(carryDetectRadius, 1.15f);
 
             PrincessController[] allPrincesses = FindObjectsByType<PrincessController>(FindObjectsSortMode.None);
-            float bestDist = carryDetectRadius;
+            float bestDist = maxGrabDist;
             PrincessController closest = null;
 
             foreach (PrincessController p in allPrincesses)
             {
-                float dist = Vector2.Distance(transform.position, p.transform.position);
+                Vector2 shoulderPos = (Vector2)p.transform.position + new Vector2(0f, 0.45f);
+                float dist = Vector2.Distance(clawPos, shoulderPos);
                 if (dist <= bestDist)
                 {
                     bestDist = dist;

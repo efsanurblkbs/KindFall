@@ -28,6 +28,9 @@ namespace KindFall.Mechanics.Puzzle
         [Tooltip("Kapının açılma ve kapanma hızı.")]
         [SerializeField] private float moveSpeed = 5f;
 
+        [Tooltip("İşaretliyse tetikleyici bırakıldığı anda kapı beklemeden anında kapanır.")]
+        [SerializeField] private bool instantClose = false;
+
         [Tooltip("Kapı açıldığında geçit verecek olan engelleyici collider (opsiyonel).")]
         [SerializeField] private Collider2D doorCollider;
 
@@ -217,6 +220,20 @@ namespace KindFall.Mechanics.Puzzle
                 if (doorCollider != null)
                 {
                     doorCollider.enabled = !IsOpen;
+                }
+                if (!IsOpen && instantClose && hasInitializedPositions && doorTransform != null)
+                {
+                    doorTransform.localPosition = closedPosition;
+                    if (shrinkYOnOpen)
+                    {
+                        doorTransform.localScale = closedScale;
+                    }
+                    openProgress = 0f;
+                    if (clipBarsIntoArch && cachedBarSprites != null && cachedBarSprites.Length > 0 && barsRenderer != null)
+                    {
+                        barsRenderer.enabled = true;
+                        barsRenderer.sprite = cachedBarSprites[0];
+                    }
                 }
                 OnDoorStateChanged?.Invoke(IsOpen);
             }

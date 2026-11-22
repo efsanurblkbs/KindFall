@@ -3,6 +3,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using KindFall.Core.Interfaces;
+using KindFall.Player.Common;
 using KindFall.Player.Princess;
 
 namespace KindFall.World.Puzzles
@@ -274,13 +275,14 @@ namespace KindFall.World.Puzzles
                 pos.y = Mathf.Max(floorY, pos.y + velY * Time.deltaTime);
                 dropObj.transform.position = pos;
 
-                // Prenses teması kontrolü (Lav damlası değerse Prenses ölür)
+                // Prenses teması kontrolü (Lav damlası değerse 1 kalp götürür)
                 Collider2D[] overlaps = Physics2D.OverlapCircleAll(pos, 0.14f);
                 for (int i = 0; i < overlaps.Length; i++)
                 {
                     if (overlaps[i].TryGetComponent(out PrincessController princess))
                     {
-                        princess.Die();
+                        PlayerHealth health = princess.GetComponent<PlayerHealth>() ?? princess.gameObject.AddComponent<PlayerHealth>();
+                        health.TakeHeartDamage(1);
                         hitPrincess = true;
                         break;
                     }

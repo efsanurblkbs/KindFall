@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using KindFall.Core.Interfaces;
+using KindFall.Player.Common;
+using KindFall.Player.Dragon;
 using KindFall.Player.Princess;
 
 namespace KindFall.World.Obstacles
@@ -230,13 +232,13 @@ namespace KindFall.World.Obstacles
                     transform.localScale = new Vector3(startScale.x, scaleY, startScale.z);
                     transform.position = new Vector3(startPos.x, groundBottomY + halfHeight * (scaleY / startScale.y), startPos.z);
                 }
-                else if (obstacleType == ObstacleType.Vine && t > 0.25f)
+                else if (obstacleType == ObstacleType.Vine && t > 0.18f)
                 {
-                    // Alt tabanı zemine sabit tutarak doğal şekilde büzüşür
-                    float rawSag = (t - 0.25f) / 0.75f;
+                    // Alev aldıktan sonra zemine düşüp kül yığınına dönüşür
+                    float rawSag = (t - 0.18f) / 0.82f;
                     float sag = 1f - Mathf.Pow(1f - rawSag, 2f);
-                    float scaleX = Mathf.Lerp(startScale.x, startScale.x * 0.86f, sag);
-                    float scaleY = Mathf.Lerp(startScale.y, startScale.y * 0.48f, sag);
+                    float scaleX = Mathf.Lerp(startScale.x, startScale.x * 1.15f, sag);
+                    float scaleY = Mathf.Lerp(startScale.y, startScale.y * 0.10f, sag);
                     transform.localScale = new Vector3(scaleX, scaleY, startScale.z);
                     transform.position = new Vector3(startPos.x, groundBottomY + halfHeight * (scaleY / startScale.y), startPos.z);
                 }
@@ -412,29 +414,41 @@ namespace KindFall.World.Obstacles
 
         private void OnCollisionEnter2D(Collision2D collision)
         {
-            HandlePrincessContact(collision.collider);
+            HandleCharacterContact(collision.collider);
         }
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            HandlePrincessContact(other);
+            HandleCharacterContact(other);
         }
 
-        private void HandlePrincessContact(Collider2D other)
+        private void HandleCharacterContact(Collider2D other)
         {
             if (IsBurned || isBurning || other == null) return;
+
+            DragonController dragon = other.GetComponent<DragonController>()
+                                      ?? other.GetComponentInParent<DragonController>();
+            if (dragon != null)
+            {
+                PlayerHealth dHealth = dragon.GetComponent<PlayerHealth>() ?? dragon.gameObject.AddComponent<PlayerHealth>();
+                dHealth.TakeHeartDamage(1);
+                return;
+            }
 
             PrincessController princess = other.GetComponent<PrincessController>()
                                         ?? other.GetComponentInParent<PrincessController>();
             if (princess == null) return;
 
+            PlayerHealth health = princess.GetComponent<PlayerHealth>() ?? princess.gameObject.AddComponent<PlayerHealth>();
+
             if (obstacleType == ObstacleType.Vine)
             {
-                princess.Die();
+                health.TakeHeartDamage(1);
             }
             else if (obstacleType == ObstacleType.Ice)
             {
-                princess.Freeze(5f);
+                health.TakeHeartDamage(1);
+                princess.Freeze(2.0f);
             }
         }
     }
