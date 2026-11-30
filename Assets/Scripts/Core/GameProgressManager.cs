@@ -22,9 +22,9 @@ namespace KindFall.Core
         public static readonly string[] IslandNames =
         {
             "1. Zümrüt Orman & Zindanlar",
-            "2. Buzul Zirveleri",
+            "2. Sisli Simya Bataklığı",
             "3. Kızıl Kanyon Harabeleri",
-            "4. Altın Çöl & Lav Diyarı",
+            "4. Bazalt Ejderha Ocağı",
             "5. Karanlık Hisar"
         };
 
@@ -34,9 +34,9 @@ namespace KindFall.Core
         public static readonly string[] IslandSubtitles =
         {
             "Saray Zindanlarından Kaçış",
-            "Donmuş Geçitler ve Kristal Mağaralar",
+            "Yosunlu Köprü ve İksir Harabeleri",
             "Kadim Sütunlar ve Ateş Tuzakları",
-            "Kavurucu Kumlar ve Magma Nehirleri",
+            "Karanlık Bazalt ve Magma Akıntıları",
             "Son Yüzleşme"
         };
 
@@ -57,9 +57,9 @@ namespace KindFall.Core
             string[] en =
             {
                 "1. Emerald Forest",
-                "2. Frost Peaks",
+                "2. Misty Alchemist Swamp",
                 "3. Crimson Canyon",
-                "4. Desert & Lava",
+                "4. Basalt Dragon Forge",
                 "5. Dark Citadel"
             };
             return LocalizationManager.CurrentLanguage == GameLanguage.English ? en[index] : IslandNames[index];
@@ -70,9 +70,9 @@ namespace KindFall.Core
             string[] en =
             {
                 "Escape from the Palace Dungeons",
-                "Frozen Passages & Crystal Caverns",
+                "Mossy Bridges & Elixir Ruins",
                 "Ancient Pillars & Fire Traps",
-                "Scorching Sands & Magma Rivers",
+                "Dark Basalt & Magma Streams",
                 "The Final Confrontation"
             };
             return LocalizationManager.CurrentLanguage == GameLanguage.English ? en[index] : IslandSubtitles[index];

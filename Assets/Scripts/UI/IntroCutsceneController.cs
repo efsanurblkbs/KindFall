@@ -135,16 +135,14 @@ namespace KindFall.UI
         {
 #if ENABLE_INPUT_SYSTEM
             var keyboard = Keyboard.current;
-            if (keyboard != null && (keyboard.spaceKey.wasPressedThisFrame ||
-                                     keyboard.enterKey.wasPressedThisFrame ||
-                                     keyboard.escapeKey.wasPressedThisFrame))
-            {
-                return true;
-            }
-#endif
+            return keyboard != null && (keyboard.spaceKey.wasPressedThisFrame ||
+                                        keyboard.enterKey.wasPressedThisFrame ||
+                                        keyboard.escapeKey.wasPressedThisFrame);
+#else
             return Input.GetKeyDown(KeyCode.Space) ||
                    Input.GetKeyDown(KeyCode.Return) ||
                    Input.GetKeyDown(KeyCode.Escape);
+#endif
         }
 
         private void HandleVideoFinished(VideoPlayer vp)

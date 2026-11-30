@@ -30,7 +30,6 @@ namespace KindFall.World.Puzzles
         [Header("Lav Damlama Tehlikesi")]
         [SerializeField] private bool dripLavaWhenLit = true;
         [SerializeField] private float lavaDripInterval = 0.28f;
-        [SerializeField] private float lavaDamage = 10f;
         [SerializeField] private LayerMask groundLayer;
 
         [Header("Görsel & Işık Geri Bildirimi")]

@@ -55,6 +55,13 @@ namespace KindFall.Player.Princess
                 stateMachine.ChangeState(controller.ParryState);
                 return;
             }
+
+            // Eğilme girdisi (S tuşu)
+            if (this != controller.CrouchState && controller.CrouchInputHeld)
+            {
+                stateMachine.ChangeState(controller.CrouchState);
+                return;
+            }
         }
     }
 }

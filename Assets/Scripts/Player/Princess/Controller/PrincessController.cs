@@ -34,6 +34,12 @@ namespace KindFall.Player.Princess
 
         [Tooltip("Tuş bırakıldığında kaymayı engellemek için zemin sürtünmesi")]
         [SerializeField] private float groundDeceleration = 50f;
+
+        [Tooltip("Eğilirken yatay hareket hızı çarpanı")]
+        [SerializeField] private float crouchSpeedMultiplier = 0.45f;
+
+        [Tooltip("Eğilme anında karakterin dikey ölçek çarpanı")]
+        [SerializeField] private float crouchHeightScale = 0.62f;
         #endregion
 
         #region Jump & Fall Parameters
@@ -142,10 +148,12 @@ namespace KindFall.Player.Princess
         public bool JumpInputHeld { get; private set; }
         public bool AttackInputDown { get; private set; }
         public bool ShieldInputHeld { get; private set; }
+        public bool CrouchInputHeld => MoveInput.y < -0.5f;
 
         public bool IsInputLocked => Time.time < inputLockEndTime;
         public bool IsShieldActive { get; private set; }
         public bool IsParrying { get; private set; }
+        public bool IsCrouching { get; private set; }
 
         public Vector2 CurrentVelocity => rb != null ? rb.linearVelocity : Vector2.zero;
 
@@ -163,6 +171,7 @@ namespace KindFall.Player.Princess
         public float ParryWindowDuration => parryWindowDuration;
         public float ShieldSpeedMultiplier => shieldSpeedMultiplier;
         public float ShieldDamageReduction => shieldDamageReduction;
+        public float CrouchSpeedMultiplier => crouchSpeedMultiplier;
 
         // FSM Durum Örnekleri
         public PrincessIdleState IdleState { get; private set; }
@@ -174,6 +183,7 @@ namespace KindFall.Player.Princess
         public PrincessAttackState AttackState { get; private set; }
         public PrincessShieldState ShieldState { get; private set; }
         public PrincessParryState ParryState { get; private set; }
+        public PrincessCrouchState CrouchState { get; private set; }
         #endregion
 
         #region Private Fields
@@ -181,6 +191,9 @@ namespace KindFall.Player.Princess
         private float jumpBufferTimer;
         private float inputLockEndTime;
         private Coroutine freezeCoroutine;
+        private float standingColliderHeight = 1.08f;
+        private Vector2 standingColliderLocalSize = new Vector2(0.55f, 1.08f);
+        private Vector2 standingColliderLocalOffset = Vector2.zero;
 
         public bool IsFrozen { get; private set; }
         public bool IsDead { get; private set; }
@@ -195,6 +208,12 @@ namespace KindFall.Player.Princess
             if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
             rb.gravityScale = defaultGravityScale;
+            if (mainCollider != null) standingColliderHeight = mainCollider.bounds.size.y;
+            if (mainCollider is CapsuleCollider2D cap)
+            {
+                standingColliderLocalSize = cap.size;
+                standingColliderLocalOffset = cap.offset;
+            }
             DisableAttackHitbox();
 
             InitializeStateMachine();
@@ -255,6 +274,7 @@ namespace KindFall.Player.Princess
             AttackState = new PrincessAttackState(this, StateMachine, "Attack");
             ShieldState = new PrincessShieldState(this, StateMachine, "Shield");
             ParryState = new PrincessParryState(this, StateMachine, "Parry");
+            CrouchState = new PrincessCrouchState(this, StateMachine, "Crouch");
         }
         #endregion
 
@@ -283,8 +303,8 @@ namespace KindFall.Player.Princess
                 if (keyboard.wKey.isPressed) moveY += 1f;
                 if (keyboard.sKey.isPressed) moveY -= 1f;
 
-                JumpInputDown = keyboard.spaceKey.wasPressedThisFrame;
-                JumpInputHeld = keyboard.spaceKey.isPressed;
+                JumpInputDown = keyboard.wKey.wasPressedThisFrame;
+                JumpInputHeld = keyboard.wKey.isPressed;
 
                 AttackInputDown = keyboard.fKey.wasPressedThisFrame || keyboard.jKey.wasPressedThisFrame;
                 ShieldInputHeld = keyboard.gKey.isPressed || keyboard.kKey.isPressed;
@@ -638,6 +658,50 @@ namespace KindFall.Player.Princess
         }
 
         /// <summary>
+        /// Prensesin eğilme durumunu ayarlar; görseli ezmeden sadece çarpışma alanının yüksekliğini düşürür.
+        /// </summary>
+        public void SetCrouching(bool crouching)
+        {
+            if (IsCrouching == crouching) return;
+
+            IsCrouching = crouching;
+
+            if (mainCollider is CapsuleCollider2D cap)
+            {
+                if (crouching)
+                {
+                    float crouchedH = standingColliderLocalSize.y * crouchHeightScale;
+                    float deltaH = standingColliderLocalSize.y - crouchedH;
+                    cap.size = new Vector2(standingColliderLocalSize.x, crouchedH);
+                    cap.offset = new Vector2(standingColliderLocalOffset.x, standingColliderLocalOffset.y - deltaH * 0.5f);
+                }
+                else
+                {
+                    cap.size = standingColliderLocalSize;
+                    cap.offset = standingColliderLocalOffset;
+                }
+                Physics2D.SyncTransforms();
+            }
+        }
+
+        /// <summary>
+        /// Eğilmiş durumdayken üstünde ayağa kalkmaya engel bir tavan/duvar olup olmadığını kontrol eder.
+        /// </summary>
+        public bool CanStandUp()
+        {
+            if (!IsCrouching || mainCollider == null) return true;
+
+            Bounds b = mainCollider.bounds;
+            float extraHeight = standingColliderHeight - b.size.y;
+            if (extraHeight <= 0.02f) return true;
+
+            Vector2 checkSize = new Vector2(b.size.x * 0.85f, extraHeight - 0.02f);
+            Vector2 checkCenter = new Vector2(b.center.x, b.max.y + extraHeight * 0.5f);
+            Collider2D hit = Physics2D.OverlapBox(checkCenter, checkSize, 0f, groundLayer | wallLayer);
+            return hit == null;
+        }
+
+        /// <summary>
         /// Gelen saldırıyı işler (Parry penceresi, Shield hasar azaltımı veya doğrudan hasar).
         /// </summary>
         /// <param name="rawDamage">Ham gelen hasar miktarı.</param>
@@ -715,6 +779,7 @@ namespace KindFall.Player.Princess
 
             IsDead = true;
             IsFrozen = false;
+            SetCrouching(false);
 
             if (freezeCoroutine != null)
             {
