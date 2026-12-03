@@ -2,23 +2,27 @@ using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using KindFall.Player.Common;
 using KindFall.Player.Dragon;
+using KindFall.Player.Princess;
 
 namespace KindFall.World.Hazards
 {
     /// <summary>
     /// Level 2'de belirli aralıklarla aniden Yavru Ejderha'ya doğru buzlu oklar fırlatan tuzak.
-    /// Ok Ejderha'ya çarparsa 1 kalp hasar verir.
+    /// Genişletilmiş bölüm boyunca Ejderha'nın ilerisinden ateşler; ok Ejderha'ya çarparsa 1 kalp hasar verir.
     /// </summary>
     public class IceArrowTrap : MonoBehaviour
     {
         [Header("Buzlu Ok Tuzağı Ayarları")]
         [SerializeField] private Sprite arrowSprite;
-        [SerializeField] private float minInterval = 2.4f;
-        [SerializeField] private float maxInterval = 3.8f;
+        [SerializeField] private float minInterval = 3.6f;
+        [SerializeField] private float maxInterval = 5.4f;
         [SerializeField] private float arrowSpeed = 7.8f;
+        [SerializeField] private bool spawnRelativeToDragon = true;
+        [SerializeField] private float spawnOffsetAhead = 11.5f;
         [SerializeField] private float spawnX = 16.2f;
+        [SerializeField] private float maxSpawnX = 59.0f;
         [SerializeField] private float minTargetX = -12.0f;
-        [SerializeField] private float maxTargetX = 12.5f;
+        [SerializeField] private float maxTargetX = 54.0f;
 
         private float nextFireTime;
         private DragonController dragon;
@@ -52,8 +56,11 @@ namespace KindFall.World.Hazards
 
         private void FireIceArrowAtDragon()
         {
-            float spawnY = Mathf.Clamp(dragon.transform.position.y + Random.Range(-0.35f, 0.35f), 0.2f, 4.6f);
-            Vector3 origin = new Vector3(spawnX, spawnY, 0f);
+            float fireFromX = spawnRelativeToDragon
+                ? Mathf.Min(maxSpawnX, dragon.transform.position.x + spawnOffsetAhead)
+                : spawnX;
+            float spawnY = Mathf.Clamp(dragon.transform.position.y + Random.Range(-0.35f, 0.35f), 0.2f, 4.9f);
+            Vector3 origin = new Vector3(fireFromX, spawnY, 0f);
             Vector2 dir = ((Vector2)dragon.transform.position - (Vector2)origin).normalized;
 
             GameObject arrowObj = new GameObject("IceArrow");
@@ -113,6 +120,13 @@ namespace KindFall.World.Hazards
         private void OnTriggerEnter2D(Collider2D other)
         {
             if (other == null) return;
+
+            PrincessController princess = other.GetComponentInParent<PrincessController>();
+            if (princess != null && (princess.IsShieldActive || princess.IsParrying))
+            {
+                Destroy(gameObject);
+                return;
+            }
 
             DragonController dragon = other.GetComponentInParent<DragonController>();
             if (dragon != null)

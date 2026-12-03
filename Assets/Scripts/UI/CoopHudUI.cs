@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -10,22 +11,26 @@ using KindFall.Player.Princess;
 namespace KindFall.UI
 {
     /// <summary>
-    /// Bölüm içi karanlık-fantastik piksel art Co-Op HUD:
+    /// Tüm bölümlerde birebir aynı görünümü sunan karanlık-fantastik Co-Op HUD:
     /// Sol üstte Prenses'in yakut kalpleri + altını, sağ üstte Ejderha'nın kalpleri + altını + stamina barı.
+    /// TextMeshPro SDF font ve ortak KindFallHudTheme ile tüm bölümlerde keskin ve tutarlı çizilir.
     /// </summary>
     public class CoopHudUI : MonoBehaviour
     {
-        [Header("Piksel Art HUD Sprite'ları")]
+        [Header("Piksel Art HUD Sprite'ları & Font")]
         [SerializeField] private Sprite princessFrameSprite;
         [SerializeField] private Sprite dragonFrameSprite;
         [SerializeField] private Sprite heartFullSprite;
         [SerializeField] private Sprite heartEmptySprite;
         [SerializeField] private Sprite coinSprite;
+        [SerializeField] private TMP_FontAsset sdfFont;
 
         private readonly List<Image> princessHeartImages = new List<Image>();
         private readonly List<Image> dragonHeartImages = new List<Image>();
-        private Text princessCoinsText;
-        private Text dragonCoinsText;
+        private KindFallFontProvider.LabelHandle princessNameLabel;
+        private KindFallFontProvider.LabelHandle dragonNameLabel;
+        private KindFallFontProvider.LabelHandle princessCoinsLabel;
+        private KindFallFontProvider.LabelHandle dragonCoinsLabel;
         private Image dragonStaminaFill;
 
         private PlayerHealth princessHealth;
@@ -56,6 +61,7 @@ namespace KindFall.UI
 
         private void Awake()
         {
+            ApplyThemeDefaults();
             BuildHudCanvas();
         }
 
@@ -68,16 +74,29 @@ namespace KindFall.UI
         private void OnEnable()
         {
             GameProgressManager.OnCoinsChanged += RefreshCoins;
-            LocalizationManager.OnLanguageChanged += RefreshCoins;
+            LocalizationManager.OnLanguageChanged += RefreshLocalizedTexts;
         }
 
         private void OnDisable()
         {
             GameProgressManager.OnCoinsChanged -= RefreshCoins;
-            LocalizationManager.OnLanguageChanged -= RefreshCoins;
+            LocalizationManager.OnLanguageChanged -= RefreshLocalizedTexts;
             if (princessHealth != null) princessHealth.OnHealthChanged -= HandlePrincessHealthChanged;
             if (dragonHealth != null) dragonHealth.OnHealthChanged -= HandleDragonHealthChanged;
             if (dragonController != null) dragonController.OnStaminaChanged -= HandleDragonStaminaChanged;
+        }
+
+        private void ApplyThemeDefaults()
+        {
+            KindFallHudTheme theme = Resources.Load<KindFallHudTheme>(KindFallHudTheme.ResourceName);
+            if (theme == null) return;
+
+            if (princessFrameSprite == null) princessFrameSprite = theme.princessFrameSprite;
+            if (dragonFrameSprite == null) dragonFrameSprite = theme.dragonFrameSprite;
+            if (heartFullSprite == null) heartFullSprite = theme.heartFullSprite;
+            if (heartEmptySprite == null) heartEmptySprite = theme.heartEmptySprite;
+            if (coinSprite == null) coinSprite = theme.coinSprite;
+            if (sdfFont == null) sdfFont = theme.sdfFont;
         }
 
         private void BindPlayers()
@@ -103,6 +122,14 @@ namespace KindFall.UI
             if (princessHealth != null) HandlePrincessHealthChanged(princessHealth.CurrentHearts, princessHealth.MaxHearts);
             if (dragonHealth != null) HandleDragonHealthChanged(dragonHealth.CurrentHearts, dragonHealth.MaxHearts);
             if (dragonController != null) HandleDragonStaminaChanged(dragonController.CurrentStamina, dragonController.MaxStamina);
+            RefreshLocalizedTexts();
+            RefreshCoins();
+        }
+
+        private void RefreshLocalizedTexts()
+        {
+            if (princessNameLabel.IsValid) princessNameLabel.SetText(LocalizationManager.Get("princess"));
+            if (dragonNameLabel.IsValid) dragonNameLabel.SetText(LocalizationManager.Get("dragon"));
             RefreshCoins();
         }
 
@@ -150,8 +177,8 @@ namespace KindFall.UI
         {
             int pCoins = GameProgressManager.GetCoins(isDragon: false);
             int dCoins = GameProgressManager.GetCoins(isDragon: true);
-            if (princessCoinsText != null) princessCoinsText.text = pCoins.ToString();
-            if (dragonCoinsText != null) dragonCoinsText.text = dCoins.ToString();
+            if (princessCoinsLabel.IsValid) princessCoinsLabel.SetText(pCoins.ToString());
+            if (dragonCoinsLabel.IsValid) dragonCoinsLabel.SetText(dCoins.ToString());
         }
 
         private void BuildHudCanvas()
@@ -165,32 +192,46 @@ namespace KindFall.UI
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            // Sol Üst: Prenses Piksel Art Plakası
-            GameObject pPanel = CreateFramePanel("PrincessHudPanel", transform, princessFrameSprite, new Vector2(0f, 1f), new Vector2(22f, -18f), new Vector2(360f, 98f));
-            CreateText(pPanel.transform, "Name", LocalizationManager.Get("princess"), 17, FontStyle.Bold,
-                new Color(0.90f, 0.84f, 1f, 1f), new Vector2(20f, -12f), new Vector2(180f, 22f), TextAnchor.MiddleLeft);
+            // Sol Üst: Prenses Gotik Plakası
+            GameObject pPanel = CreateFramePanel("PrincessHudPanel", transform, princessFrameSprite,
+                new Vector2(0f, 1f), new Vector2(22f, -18f), new Vector2(376f, 100f));
 
-            CreateHeartRow(pPanel.transform, princessHeartImages, startX: 20f, y: -42f, dir: 1f);
-            princessCoinsText = CreateCoinCounter(pPanel.transform, coinSprite, new Vector2(290f, -52f), TextAnchor.MiddleRight);
+            princessNameLabel = KindFallFontProvider.CreateCrispLabel(
+                pPanel.transform, "Name", LocalizationManager.Get("princess"), 20f, bold: true,
+                new Color(0.94f, 0.90f, 1f, 1f), new Vector2(22f, -12f), new Vector2(190f, 26f),
+                sdfFont, characterSpacing: 1.5f, allowAutoShrink: true, minAutoSize: 15f,
+                alignment: TextAnchor.MiddleLeft, anchorAndPivot: new Vector2(0f, 1f));
 
-            // Sağ Üst: Ejderha Piksel Art Plakası
-            GameObject dPanel = CreateFramePanel("DragonHudPanel", transform, dragonFrameSprite, new Vector2(1f, 1f), new Vector2(-22f, -18f), new Vector2(370f, 112f));
-            CreateText(dPanel.transform, "Name", LocalizationManager.Get("dragon"), 17, FontStyle.Bold,
-                new Color(1f, 0.80f, 0.42f, 1f), new Vector2(-20f, -12f), new Vector2(180f, 22f), TextAnchor.MiddleRight);
+            CreateHeartRow(pPanel.transform, princessHeartImages, startX: 22f, y: -48f, dir: 1f);
+            princessCoinsLabel = CreateCoinCounter(pPanel.transform, coinSprite, yPos: -64f, align: TextAnchor.MiddleRight);
 
-            CreateHeartRow(dPanel.transform, dragonHeartImages, startX: -20f, y: -40f, dir: -1f);
-            dragonCoinsText = CreateCoinCounter(dPanel.transform, coinSprite, new Vector2(-295f, -48f), TextAnchor.MiddleLeft);
+            // Sağ Üst: Ejderha Gotik Plakası
+            GameObject dPanel = CreateFramePanel("DragonHudPanel", transform, dragonFrameSprite,
+                new Vector2(1f, 1f), new Vector2(-22f, -18f), new Vector2(376f, 116f));
+
+            dragonNameLabel = KindFallFontProvider.CreateCrispLabel(
+                dPanel.transform, "Name", LocalizationManager.Get("dragon"), 20f, bold: true,
+                new Color(1f, 0.82f, 0.44f, 1f), new Vector2(-22f, -12f), new Vector2(190f, 26f),
+                sdfFont, characterSpacing: 1.5f, allowAutoShrink: true, minAutoSize: 15f,
+                alignment: TextAnchor.MiddleRight, anchorAndPivot: new Vector2(1f, 1f));
+
+            CreateHeartRow(dPanel.transform, dragonHeartImages, startX: -22f, y: -48f, dir: -1f);
+            dragonCoinsLabel = CreateCoinCounter(dPanel.transform, coinSprite, yPos: -64f, align: TextAnchor.MiddleLeft);
 
             // Stamina Barı
-            GameObject staminaBg = CreatePanel("StaminaBg", dPanel.transform, new Color(0.10f, 0.11f, 0.16f, 1f));
+            GameObject staminaBg = CreatePanel("StaminaBg", dPanel.transform, new Color(0.08f, 0.09f, 0.14f, 1f));
             RectTransform sBgRt = staminaBg.GetComponent<RectTransform>();
             sBgRt.anchorMin = new Vector2(0.5f, 0f);
             sBgRt.anchorMax = new Vector2(0.5f, 0f);
             sBgRt.pivot = new Vector2(0.5f, 0f);
-            sBgRt.anchoredPosition = new Vector2(0f, 13f);
-            sBgRt.sizeDelta = new Vector2(320f, 10f);
+            sBgRt.anchoredPosition = new Vector2(0f, 14f);
+            sBgRt.sizeDelta = new Vector2(332f, 10f);
 
-            GameObject staminaFillObj = CreatePanel("StaminaFill", staminaBg.transform, new Color(1f, 0.62f, 0.16f, 1f));
+            Outline barFrame = staminaBg.AddComponent<Outline>();
+            barFrame.effectColor = new Color(0.68f, 0.54f, 0.26f, 0.75f);
+            barFrame.effectDistance = new Vector2(1f, -1f);
+
+            GameObject staminaFillObj = CreatePanel("StaminaFill", staminaBg.transform, new Color(1f, 0.64f, 0.18f, 1f));
             RectTransform sFillRt = staminaFillObj.GetComponent<RectTransform>();
             sFillRt.anchorMin = Vector2.zero;
             sFillRt.anchorMax = Vector2.one;
@@ -215,30 +256,48 @@ namespace KindFall.UI
                 rt.sizeDelta = new Vector2(32f, 32f);
 
                 Image img = hObj.AddComponent<Image>();
+                img.raycastTarget = false;
                 img.sprite = heartFullSprite;
                 img.preserveAspect = true;
                 list.Add(img);
             }
         }
 
-        private static Text CreateCoinCounter(Transform parent, Sprite coinSp, Vector2 pos, TextAnchor align)
+        private KindFallFontProvider.LabelHandle CreateCoinCounter(Transform parent, Sprite coinSp, float yPos, TextAnchor align)
         {
             bool right = align == TextAnchor.MiddleRight;
+
             GameObject iconObj = new GameObject("CoinIcon");
             iconObj.transform.SetParent(parent, false);
             RectTransform iRt = iconObj.AddComponent<RectTransform>();
             iRt.anchorMin = right ? new Vector2(1f, 1f) : new Vector2(0f, 1f);
             iRt.anchorMax = iRt.anchorMin;
             iRt.pivot = new Vector2(0.5f, 0.5f);
-            iRt.anchoredPosition = new Vector2(right ? -34f : 34f, pos.y);
+            iRt.anchoredPosition = new Vector2(right ? -34f : 34f, yPos);
             iRt.sizeDelta = new Vector2(28f, 28f);
+
             Image iconImg = iconObj.AddComponent<Image>();
+            iconImg.raycastTarget = false;
             iconImg.sprite = coinSp;
             iconImg.color = coinSp != null ? Color.white : new Color(1f, 0.84f, 0.25f, 1f);
             iconImg.preserveAspect = true;
 
-            return CreateText(parent, "CoinCount", "0", 24, FontStyle.Bold,
-                new Color(1f, 0.86f, 0.34f, 1f), new Vector2(right ? -54f : 54f, pos.y + 15f), new Vector2(90f, 32f), align);
+            // Altın rakamını ikonla yatayda tam ortala
+            GameObject labelObj = new GameObject("CoinCount");
+            labelObj.transform.SetParent(parent, false);
+            RectTransform lRt = labelObj.AddComponent<RectTransform>();
+            Vector2 topAnchor = right ? new Vector2(1f, 1f) : new Vector2(0f, 1f);
+            lRt.anchorMin = topAnchor;
+            lRt.anchorMax = topAnchor;
+            lRt.pivot = new Vector2(right ? 1f : 0f, 0.5f);
+            lRt.anchoredPosition = new Vector2(right ? -56f : 56f, yPos);
+            lRt.sizeDelta = new Vector2(100f, 34f);
+
+            return KindFallFontProvider.CreateCrispLabel(
+                labelObj.transform, "Value", "0", 26f, bold: true,
+                new Color(1f, 0.88f, 0.36f, 1f), Vector2.zero, new Vector2(100f, 34f),
+                sdfFont, characterSpacing: 0.6f, allowAutoShrink: true, minAutoSize: 18f,
+                alignment: align, anchorAndPivot: new Vector2(0.5f, 0.5f));
         }
 
         private static GameObject CreateFramePanel(string name, Transform parent, Sprite frameSprite, Vector2 anchor, Vector2 pos, Vector2 size)
@@ -253,16 +312,18 @@ namespace KindFall.UI
             rt.sizeDelta = size;
 
             Image img = obj.AddComponent<Image>();
+            img.raycastTarget = false;
             if (frameSprite != null)
             {
                 img.sprite = frameSprite;
-                img.color = Color.white;
+                img.type = Image.Type.Sliced;
+                img.color = new Color(1f, 1f, 1f, 0.96f);
             }
             else
             {
-                img.color = new Color(0.06f, 0.08f, 0.12f, 0.88f);
+                img.color = new Color(0.06f, 0.08f, 0.12f, 0.92f);
                 Outline goldBorder = obj.AddComponent<Outline>();
-                goldBorder.effectColor = new Color(0.84f, 0.68f, 0.34f, 0.85f);
+                goldBorder.effectColor = new Color(0.84f, 0.68f, 0.34f, 0.88f);
                 goldBorder.effectDistance = new Vector2(2f, -2f);
             }
             return obj;
@@ -273,33 +334,9 @@ namespace KindFall.UI
             GameObject obj = new GameObject(name);
             obj.transform.SetParent(parent, false);
             Image img = obj.AddComponent<Image>();
+            img.raycastTarget = false;
             img.color = color;
             return obj;
-        }
-
-        private static Text CreateText(Transform parent, string name, string content, int size, FontStyle style, Color color, Vector2 pos, Vector2 sizeDelta, TextAnchor anchor)
-        {
-            GameObject obj = new GameObject(name);
-            obj.transform.SetParent(parent, false);
-            RectTransform rt = obj.AddComponent<RectTransform>();
-            rt.anchorMin = anchor == TextAnchor.MiddleRight ? new Vector2(1f, 1f) : new Vector2(0f, 1f);
-            rt.anchorMax = rt.anchorMin;
-            rt.pivot = rt.anchorMin;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = sizeDelta;
-
-            Text txt = obj.AddComponent<Text>();
-            txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            txt.text = content;
-            txt.fontSize = size;
-            txt.fontStyle = style;
-            txt.color = color;
-            txt.alignment = anchor;
-
-            Outline shadow = obj.AddComponent<Outline>();
-            shadow.effectColor = new Color(0.03f, 0.03f, 0.05f, 1f);
-            shadow.effectDistance = new Vector2(1.5f, -1.5f);
-            return txt;
         }
     }
 }
