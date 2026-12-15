@@ -12,8 +12,8 @@ using UnityEngine.InputSystem;
 namespace KindFall.UI
 {
     /// <summary>
-    /// Oyun açılışındaki giriş sinematiği (VideoPlayer) sahnesini ve seçili dile göre
-    /// yüksek çözünürlüklü İngilizce / Türkçe altyazı gösterimini yönetir.
+    /// Oyun açılışındaki giriş sinematiği (VideoPlayer) sahnesini, KindFall mistik SDF
+    /// altyazılarını ve gotik Geç / Skip butonunu yönetir.
     /// </summary>
     [RequireComponent(typeof(VideoPlayer))]
     public class IntroCutsceneController : MonoBehaviour
@@ -58,14 +58,24 @@ namespace KindFall.UI
         private float startTime;
         private bool isTransitioning;
 
-        private Text subtitleText;
+        private KindFallFontProvider.LabelHandle subtitleLabel;
         private Button skipButton;
-        private Text skipButtonText;
+        private KindFallFontProvider.LabelHandle skipButtonLabel;
 
         private void Awake()
         {
             videoPlayer = GetComponent<VideoPlayer>();
             BuildOverlayCanvas();
+        }
+
+        private void OnEnable()
+        {
+            LocalizationManager.OnLanguageChanged += RefreshSkipLabel;
+        }
+
+        private void OnDisable()
+        {
+            LocalizationManager.OnLanguageChanged -= RefreshSkipLabel;
         }
 
         private void Start()
@@ -113,9 +123,17 @@ namespace KindFall.UI
 
         private void UpdateSubtitleText()
         {
-            if (subtitleText == null || subtitles == null) return;
+            if (!subtitleLabel.IsValid || subtitles == null) return;
             double videoTime = videoPlayer != null ? videoPlayer.time : (Time.time - startTime);
-            subtitleText.text = GetSubtitleAtTime((float)videoTime);
+            subtitleLabel.SetText(GetSubtitleAtTime((float)videoTime));
+        }
+
+        private void RefreshSkipLabel()
+        {
+            if (skipButtonLabel.IsValid)
+            {
+                skipButtonLabel.SetText($"{LocalizationManager.Get("skip_btn").ToUpperInvariant()}  »");
+            }
         }
 
         private string GetSubtitleAtTime(float t)
@@ -201,77 +219,54 @@ namespace KindFall.UI
 
             canvasObj.AddComponent<GraphicRaycaster>();
 
-            // Yüksek çözünürlüklü, arkasında siyah kutu olmayan kibar altyazı metni
-            GameObject subObj = new GameObject("SubtitleText");
-            subObj.transform.SetParent(canvasObj.transform, false);
-            RectTransform subRt = subObj.AddComponent<RectTransform>();
-            subRt.anchorMin = new Vector2(0.5f, 0f);
-            subRt.anchorMax = new Vector2(0.5f, 0f);
-            subRt.pivot = new Vector2(0.5f, 0f);
-            subRt.anchoredPosition = new Vector2(0f, 44f);
-            subRt.sizeDelta = new Vector2(1280f, 76f);
+            // Mistik SDF sinematik altyazı metni (kalın Outline olmadan keskin SDF gölge ile)
+            subtitleLabel = KindFallFontProvider.CreateCrispLabel(
+                canvasObj.transform, "SubtitleText", string.Empty, 32f, bold: false,
+                new Color(0.99f, 0.95f, 0.84f, 1f), new Vector2(0f, 52f), new Vector2(1340f, 92f),
+                overrideFont: null, characterSpacing: 1.2f, allowAutoShrink: false, minAutoSize: 22f,
+                alignment: TextAnchor.MiddleCenter, anchorAndPivot: new Vector2(0.5f, 0f), wordWrap: true);
 
-            subtitleText = subObj.AddComponent<Text>();
-            subtitleText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            subtitleText.fontSize = 26;
-            subtitleText.fontStyle = FontStyle.Bold;
-            subtitleText.alignment = TextAnchor.MiddleCenter;
-            subtitleText.color = new Color(0.98f, 0.95f, 0.84f, 1f);
-            subtitleText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            subtitleText.verticalOverflow = VerticalWrapMode.Overflow;
+            // Sağ altta oyunla birebir uyumlu 9-slice obsidyen-altın gotik Geç / Skip butonu
+            Sprite gothicBtn = Resources.Load<Sprite>("UI/Victory/VictoryBtnSecondary") ?? skipButtonSprite;
 
-            Outline subOutline = subObj.AddComponent<Outline>();
-            subOutline.effectColor = new Color(0f, 0f, 0f, 0.95f);
-            subOutline.effectDistance = new Vector2(2f, -2f);
-
-            // Sağ altta açılış ekranı plakasıyla uyumlu ufak, kibar Geç / Skip butonu
             GameObject skipObj = new GameObject("SkipButton");
             skipObj.transform.SetParent(canvasObj.transform, false);
             RectTransform skipRt = skipObj.AddComponent<RectTransform>();
             skipRt.anchorMin = new Vector2(1f, 0f);
             skipRt.anchorMax = new Vector2(1f, 0f);
             skipRt.pivot = new Vector2(1f, 0f);
-            skipRt.anchoredPosition = new Vector2(-28f, 24f);
-            skipRt.sizeDelta = new Vector2(144f, 44f);
+            skipRt.anchoredPosition = new Vector2(-34f, 28f);
+            skipRt.sizeDelta = new Vector2(196f, 54f);
 
             Image skipImg = skipObj.AddComponent<Image>();
-            if (skipButtonSprite != null)
+            if (gothicBtn != null)
             {
-                skipImg.sprite = skipButtonSprite;
-                skipImg.preserveAspect = true;
+                skipImg.sprite = gothicBtn;
+                skipImg.type = Image.Type.Sliced;
+                skipImg.color = new Color(1f, 1f, 1f, 0.95f);
             }
             else
             {
-                skipImg.color = new Color(0.08f, 0.10f, 0.14f, 0.88f);
+                skipImg.color = new Color(0.08f, 0.10f, 0.15f, 0.92f);
                 Outline btnFrame = skipObj.AddComponent<Outline>();
-                btnFrame.effectColor = new Color(0.84f, 0.68f, 0.34f, 0.78f);
-                btnFrame.effectDistance = new Vector2(1.5f, -1.5f);
+                btnFrame.effectColor = new Color(0.84f, 0.68f, 0.34f, 0.88f);
+                btnFrame.effectDistance = new Vector2(2f, -2f);
             }
 
             skipButton = skipObj.AddComponent<Button>();
             skipButton.targetGraphic = skipImg;
+            skipButton.transition = Selectable.Transition.None;
             skipButton.onClick.AddListener(LoadNextScene);
 
-            GameObject lblObj = new GameObject("Label");
-            lblObj.transform.SetParent(skipObj.transform, false);
-            RectTransform lblRt = lblObj.AddComponent<RectTransform>();
-            lblRt.anchorMin = Vector2.zero;
-            lblRt.anchorMax = Vector2.one;
-            lblRt.offsetMin = Vector2.zero;
-            lblRt.offsetMax = Vector2.zero;
+            VictoryButtonFx fx = skipObj.AddComponent<VictoryButtonFx>();
+            fx.Initialize(skipImg, interactable: true, isPrimary: false);
 
-            skipButtonText = lblObj.AddComponent<Text>();
-            skipButtonText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            skipButtonText.text = LocalizationManager.Get("skip_btn");
-            skipButtonText.fontSize = 20;
-            skipButtonText.fontStyle = FontStyle.Bold;
-            skipButtonText.alignment = TextAnchor.MiddleCenter;
-            skipButtonText.color = new Color(0.98f, 0.92f, 0.76f, 1f);
+            skipButtonLabel = KindFallFontProvider.CreateCrispLabel(
+                skipObj.transform, "Label", string.Empty, 22f, bold: false,
+                new Color(1f, 0.91f, 0.64f, 1f), Vector2.zero, new Vector2(146f, 40f),
+                overrideFont: null, characterSpacing: 2.0f, allowAutoShrink: true, minAutoSize: 15f);
 
-            Outline lblOut = lblObj.AddComponent<Outline>();
-            lblOut.effectColor = new Color(0.04f, 0.04f, 0.06f, 1f);
-            lblOut.effectDistance = new Vector2(1.5f, -1.5f);
-
+            RefreshSkipLabel();
             skipObj.SetActive(false);
         }
     }

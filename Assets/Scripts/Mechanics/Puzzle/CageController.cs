@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 using KindFall.Core;
 using KindFall.Core.Interfaces;
 using KindFall.Player.Common;
@@ -120,7 +121,13 @@ namespace KindFall.Mechanics.Puzzle
 
             if (grantPrincessGoldOnBreak)
             {
-                GameProgressManager.AddCoins(isDragon: false, goldReward);
+                string sceneName = SceneManager.GetActiveScene().name;
+                string rewardId = $"{sceneName}::CageReward::{gameObject.name}::{Mathf.RoundToInt(transform.position.x * 10f)}";
+                if (!GameProgressManager.IsCoinCollected(rewardId))
+                {
+                    GameProgressManager.MarkCoinCollected(rewardId);
+                    GameProgressManager.AddCoins(isDragon: false, goldReward);
+                }
                 StartCoroutine(MagicBurstRoutine());
             }
 

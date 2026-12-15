@@ -41,6 +41,7 @@ namespace KindFall.Editor
         private const string LavaPoolSpritePath = "Assets/Art/Props/LavaPool.png";
         private const string LavaPoolFrame1Path = "Assets/Art/Props/LavaPool_1.png";
         private const string ThornyVineSpritePath = "Assets/Art/Props/ThornyVine.png";
+        private const string ThornyVineShortSpritePath = "Assets/Art/Props/ThornyVine_Short.png";
         private const string IceBlockSpritePath = "Assets/Art/Props/IceBlock.png";
         private const string PrisonCageSpritePath = "Assets/Art/Props/PrisonCage.png";
         private const string EntryDoorSpritePath = "Assets/Art/Props/DungeonExitDoor.png";
@@ -81,6 +82,7 @@ namespace KindFall.Editor
             Sprite lavaSprite = ConfigureSprite(LavaPoolSpritePath, 48f, fullRect: false);
             Sprite lavaSprite1 = ConfigureSprite(LavaPoolFrame1Path, 48f, fullRect: false);
             Sprite vineSprite = ConfigureSprite(ThornyVineSpritePath, 48f, fullRect: false);
+            Sprite vineShortSprite = ConfigureSprite(ThornyVineShortSpritePath, 48f, fullRect: false);
             Sprite iceSprite = ConfigureSprite(IceBlockSpritePath, 48f, fullRect: false);
             Sprite cageSprite = ConfigureSprite(PrisonCageSpritePath, 48f, false);
             Sprite cageBrokenSprite = ConfigureSprite("Assets/Art/Props/PrisonCage_Broken.png", 48f, false);
@@ -185,12 +187,12 @@ namespace KindFall.Editor
             CreateFallingSpike("FallingSpike_Z1_Vine", new Vector3(-5.1f, ceilingY - 0.15f, 0f), fallingSpikeSprite,
                 triggerHalfWidth: 1.45f, periodicInterval: 0f, phaseOffset: 0f, disableTrigger: null);
 
-            // Zeminden tavana uzanan dev dikenli sarmaşık (Ejderha ateş topuyla yakmalı)
+            // Zeminden tavana 1:1 piksel oranında uzanan gotik dikenli sarmaşık (96x304 @ 48 PPU -> 2.0 x 6.33 birim, sıfır uzatma!)
             GameObject vineObj = GameObject.Find("BurnableVine");
             if (vineObj != null)
             {
-                vineObj.transform.localScale = new Vector3(1.15f, 3.6f, 1f);
-                vineObj.transform.position = new Vector3(-3.6f, groundTopY + 4.72f, 0f);
+                vineObj.transform.localScale = new Vector3(1.0f, 1.02f, 1f);
+                vineObj.transform.position = new Vector3(-3.6f, groundTopY + 3.20f, 0f);
                 if (vineObj.TryGetComponent(out SpriteRenderer vSr) && vineSprite != null)
                 {
                     vSr.sprite = vineSprite;
@@ -199,7 +201,8 @@ namespace KindFall.Editor
                 }
                 if (vineObj.TryGetComponent(out BoxCollider2D vCol))
                 {
-                    vCol.size = new Vector2(0.95f, 2.62f);
+                    vCol.offset = Vector2.zero;
+                    vCol.size = new Vector2(1.18f, 6.28f);
                 }
             }
 
@@ -342,13 +345,24 @@ namespace KindFall.Editor
             CreateCrumblingPlatform("Crumble_Z4_1", new Vector3(35.0f, groundTopY + 0.85f, 0f), crumblingPlatformSprite, widthScale: 0.85f);
             CreateCrumblingPlatform("Crumble_Z4_2", new Vector3(37.6f, groundTopY + 0.85f, 0f), crumblingPlatformSprite, widthScale: 0.85f);
 
-            // Üst Galeri Dikenli Sarmaşığı (Ejderha ateş topuyla yakar)
+            // Üst Galeri Dikenli Sarmaşığı (96x136 @ 48 PPU -> 1:1 piksel oranı, Ejderha ateş topuyla yakar)
             if (vineObj != null)
             {
                 GameObject upperVine = Object.Instantiate(vineObj);
                 upperVine.name = "BurnableVine_Z4_Upper";
                 upperVine.transform.position = new Vector3(36.5f, groundTopY + 5.05f, 0f);
-                upperVine.transform.localScale = new Vector3(1.05f, 1.05f, 1f);
+                upperVine.transform.localScale = new Vector3(0.96f, 0.96f, 1f);
+                if (upperVine.TryGetComponent(out SpriteRenderer uvSr) && vineShortSprite != null)
+                {
+                    uvSr.sprite = vineShortSprite;
+                    uvSr.color = Color.white;
+                    uvSr.sortingOrder = 3;
+                }
+                if (upperVine.TryGetComponent(out BoxCollider2D uvCol))
+                {
+                    uvCol.offset = Vector2.zero;
+                    uvCol.size = new Vector2(1.15f, 2.75f);
+                }
             }
 
             // Prenses'in Alt Kat Yardım Butonu -> Üst Galerideki 2 Ok Yağmuru Tuzağını Ejderha için durdurur!

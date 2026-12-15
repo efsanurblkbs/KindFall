@@ -37,6 +37,12 @@ namespace KindFall.UI
 
         private void Awake()
         {
+            KindFallFontProvider.UpgradeLegacyTextsToSdf(transform);
+            AttachHoverEffect(startGameButton, isPrimary: true);
+            AttachHoverEffect(loadGameButton, isPrimary: false);
+            AttachHoverEffect(settingsButton, isPrimary: false);
+            AttachHoverEffect(quitButton, isPrimary: false);
+
             if (startGameButton != null) startGameButton.onClick.AddListener(HandleStartGame);
             if (loadGameButton != null) loadGameButton.onClick.AddListener(HandleLoadGame);
             if (settingsButton != null) settingsButton.onClick.AddListener(OpenSettings);
@@ -109,9 +115,19 @@ namespace KindFall.UI
 #endif
         }
 
+        private static void AttachHoverEffect(Button btn, bool isPrimary)
+        {
+            if (btn == null) return;
+            Image img = btn.GetComponent<Image>();
+            if (img == null) return;
+            btn.transition = Selectable.Transition.None;
+            VictoryButtonFx fx = btn.gameObject.GetComponent<VictoryButtonFx>() ?? btn.gameObject.AddComponent<VictoryButtonFx>();
+            fx.Initialize(img, btn.interactable, isPrimary);
+        }
+
         private void RefreshLocalizedTexts()
         {
-            if (startLabel != null) startLabel.text = $"▷  {LocalizationManager.Get("start_game")}";
+            if (startLabel != null) startLabel.text = $"»  {LocalizationManager.Get("start_game")}";
             if (loadLabel != null) loadLabel.text = LocalizationManager.Get("load_game");
             if (settingsLabel != null) settingsLabel.text = LocalizationManager.Get("settings");
             if (quitLabel != null) quitLabel.text = LocalizationManager.Get("quit_game");

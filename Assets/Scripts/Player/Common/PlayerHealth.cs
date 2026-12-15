@@ -1,8 +1,9 @@
 using System;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using KindFall.Player.Dragon;
 using KindFall.Player.Princess;
+using KindFall.UI;
 
 namespace KindFall.Player.Common
 {
@@ -73,7 +74,7 @@ namespace KindFall.Player.Common
         /// </summary>
         public bool TakeHeartDamage(int hearts = 1, bool bypassInvulnerability = false)
         {
-            if (isDead || hearts <= 0) return false;
+            if (isDead || hearts <= 0 || GameOverUI.IsShowing) return false;
             if (!bypassInvulnerability && IsInvulnerable) return false;
 
             CurrentHearts = Mathf.Max(0, CurrentHearts - hearts);
@@ -92,7 +93,7 @@ namespace KindFall.Player.Common
         }
 
         /// <summary>
-        /// Karakteri öldürür ve sahneyi yeniden başlatır.
+        /// Karakteri öldürür ve gotik ölüm (Game Over) ekranını açar.
         /// </summary>
         public void Die()
         {
@@ -109,7 +110,15 @@ namespace KindFall.Player.Common
             }
             else
             {
-                StartCoroutine(ReloadAfterDelayRoutine(0.65f));
+                DragonController dragon = GetComponent<DragonController>();
+                if (dragon != null)
+                {
+                    if (dragon.IsCarryingPrincess) dragon.StopCarry();
+                    dragon.SetControlActive(false);
+                    if (dragon.Rb != null) dragon.Rb.linearVelocity = Vector2.zero;
+                }
+                SetTint(new Color(1f, 0.25f, 0.25f, 1f));
+                StartCoroutine(ShowDragonGameOverRoutine(0.40f));
             }
         }
 
@@ -123,14 +132,14 @@ namespace KindFall.Player.Common
                 SetTint(toggle ? new Color(1f, 0.42f, 0.42f, 0.75f) : Color.white);
                 yield return new WaitForSeconds(0.1f);
             }
-            SetTint(Color.white);
+            if (!isDead) SetTint(Color.white);
             flashCoroutine = null;
         }
 
-        private IEnumerator ReloadAfterDelayRoutine(float delay)
+        private IEnumerator ShowDragonGameOverRoutine(float delay)
         {
-            yield return new WaitForSeconds(delay);
-            SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            yield return new WaitForSecondsRealtime(delay);
+            GameOverUI.Show(fallenIsDragon: true);
         }
 
         private void SetTint(Color color)

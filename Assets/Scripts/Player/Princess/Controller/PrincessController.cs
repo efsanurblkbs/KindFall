@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using KindFall.UI;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -771,7 +772,7 @@ namespace KindFall.Player.Princess
         }
 
         /// <summary>
-        /// Prenses öldüğünde hareketi durdurur ve aktif sahneyi başa sarar.
+        /// Prenses öldüğünde hareketi durdurur ve ölüm/tekrar oyna ekranını açar.
         /// </summary>
         public void Die()
         {
@@ -791,13 +792,13 @@ namespace KindFall.Player.Princess
             if (anim != null) anim.speed = 0f;
             if (spriteRenderer != null) spriteRenderer.color = new Color(1f, 0.25f, 0.25f, 1f);
 
-            StartCoroutine(RestartSceneRoutine());
+            StartCoroutine(ShowGameOverRoutine());
         }
 
-        private IEnumerator RestartSceneRoutine()
+        private IEnumerator ShowGameOverRoutine()
         {
-            yield return new WaitForSeconds(0.25f);
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            yield return new WaitForSecondsRealtime(0.35f);
+            GameOverUI.Show(fallenIsDragon: false);
         }
 
         private IEnumerator HitStopRoutine(float duration)

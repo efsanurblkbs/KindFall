@@ -124,6 +124,7 @@ namespace KindFall.UI
             SetupCinematicMapHierarchy();
             BuildConnectedPathOverlay();
             BuildFadeOverlay();
+            KindFallFontProvider.UpgradeLegacyTextsToSdf(transform);
         }
 
         private void OnEnable()
@@ -466,7 +467,7 @@ namespace KindFall.UI
             overlayRt.offsetMin = Vector2.zero;
             overlayRt.offsetMax = Vector2.zero;
 
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font font = KindFallFontProvider.GetMysticFont();
 
             pathIslandTitleText = CreatePathText(islandPathOverlay.transform, "IslandTitle", "", 40, FontStyle.Bold,
                 new Color(0.98f, 0.92f, 0.68f, 1f), new Vector2(0f, 445f), new Vector2(960f, 58f), font);

@@ -83,7 +83,7 @@ namespace KindFall.Editor
             logoImg.preserveAspect = true;
 
             // Epik Piksel Art Menü Butonları (Zırh/Altın Çerçeveli Plakalar)
-            Button startBtn = CreatePlaqueButton(canvasObj.transform, "StartButton", "▷  START GAME", new Vector2(0f, -25f), 32, btnPrimarySprite, out Text startLbl);
+            Button startBtn = CreatePlaqueButton(canvasObj.transform, "StartButton", "»  START GAME", new Vector2(0f, -25f), 32, btnPrimarySprite, out Text startLbl);
             Button loadBtn = CreatePlaqueButton(canvasObj.transform, "LoadButton", "LOAD", new Vector2(0f, -115f), 28, btnNormalSprite, out Text loadLbl);
             Button settingsBtn = CreatePlaqueButton(canvasObj.transform, "SettingsButton", "SETTINGS", new Vector2(0f, -205f), 28, btnNormalSprite, out Text settingsLbl);
             Button quitBtn = CreatePlaqueButton(canvasObj.transform, "QuitButton", "QUIT", new Vector2(0f, -295f), 28, btnNormalSprite, out Text quitLbl);
@@ -258,7 +258,7 @@ namespace KindFall.Editor
             rt.sizeDelta = sizeDelta;
 
             Text txt = obj.AddComponent<Text>();
-            txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            txt.font = KindFallFontProvider.GetMysticFont();
             txt.text = content;
             txt.fontSize = size;
             txt.fontStyle = style;

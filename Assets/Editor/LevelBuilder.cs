@@ -660,8 +660,9 @@ namespace KindFall.Editor
         public static TMP_FontAsset EnsureKindFallSdfFont()
         {
             const string tmpSettingsPath = "Assets/TextMesh Pro/Resources/TMP Settings.asset";
-            const string sourceTtfPath = "Assets/TextMesh Pro/Fonts/LiberationSans.ttf";
-            const string kindFallSdfPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/KindFall_SDF.asset";
+            const string mysticTtfPath = "Assets/Resources/Fonts/KindFallMystic.ttf";
+            const string fallbackTtfPath = "Assets/TextMesh Pro/Fonts/LiberationSans.ttf";
+            const string kindFallSdfPath = "Assets/TextMesh Pro/Resources/Fonts & Materials/KindFallMystic_SDF.asset";
 
             if (!File.Exists(tmpSettingsPath))
             {
@@ -673,43 +674,56 @@ namespace KindFall.Editor
                 }
             }
 
+            Font sourceTtf = AssetDatabase.LoadAssetAtPath<Font>(mysticTtfPath);
+            if (sourceTtf == null)
+            {
+                sourceTtf = AssetDatabase.LoadAssetAtPath<Font>(fallbackTtfPath);
+            }
+
             TMP_FontAsset existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(kindFallSdfPath);
-            if (existing != null && existing.material != null && existing.atlasTexture != null)
+            if (existing != null && existing.material != null && existing.atlasTexture != null &&
+                (sourceTtf == null || existing.sourceFontFile == sourceTtf))
             {
                 return existing;
             }
 
-            Font ttf = AssetDatabase.LoadAssetAtPath<Font>(sourceTtfPath);
-            if (ttf == null)
+            if (sourceTtf == null)
             {
                 return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
             }
 
             TMP_FontAsset fontAsset = TMP_FontAsset.CreateFontAsset(
-                ttf, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024,
+                sourceTtf, 90, 9, GlyphRenderMode.SDFAA, 1024, 1024,
                 AtlasPopulationMode.Dynamic, true);
             if (fontAsset == null)
             {
                 return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
             }
 
-            fontAsset.name = "KindFall_SDF";
+            fontAsset.name = "KindFallMystic_SDF";
 
             const string preloadChars =
                 " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~" +
-                "ÇĞİÖŞÜçğıöşü•—–←↑↓→";
+                "ÇĞİÖŞÜçğıöşü•—–»«›‹†‡";
             fontAsset.TryAddCharacters(preloadChars, out _);
+
+            // Ek özel semboller için LiberationSans SDF yedeğini bağla
+            TMP_FontAsset libFallback = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
+            if (libFallback != null)
+            {
+                fontAsset.fallbackFontAssetTable = new List<TMP_FontAsset> { libFallback };
+            }
 
             if (fontAsset.material != null)
             {
                 Shader mobileSdf = Shader.Find("TextMeshPro/Mobile/Distance Field");
                 if (mobileSdf != null) fontAsset.material.shader = mobileSdf;
                 fontAsset.material.EnableKeyword("UNDERLAY_ON");
-                fontAsset.material.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.85f));
+                fontAsset.material.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.88f));
                 fontAsset.material.SetFloat("_UnderlayOffsetX", 0.55f);
                 fontAsset.material.SetFloat("_UnderlayOffsetY", -0.55f);
-                fontAsset.material.SetFloat("_UnderlayDilate", 0.12f);
-                fontAsset.material.SetFloat("_UnderlaySoftness", 0.15f);
+                fontAsset.material.SetFloat("_UnderlayDilate", 0.14f);
+                fontAsset.material.SetFloat("_UnderlaySoftness", 0.16f);
             }
 
             Directory.CreateDirectory(Path.GetDirectoryName(kindFallSdfPath)!);
@@ -721,12 +735,12 @@ namespace KindFall.Editor
             AssetDatabase.CreateAsset(fontAsset, kindFallSdfPath);
             if (fontAsset.atlasTexture != null)
             {
-                fontAsset.atlasTexture.name = "KindFall_SDF Atlas";
+                fontAsset.atlasTexture.name = "KindFallMystic_SDF Atlas";
                 AssetDatabase.AddObjectToAsset(fontAsset.atlasTexture, fontAsset);
             }
             if (fontAsset.material != null)
             {
-                fontAsset.material.name = "KindFall_SDF Material";
+                fontAsset.material.name = "KindFallMystic_SDF Material";
                 AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
             }
 

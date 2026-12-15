@@ -345,7 +345,7 @@ namespace KindFall.Editor
             rt.sizeDelta = sizeDelta;
 
             Text txt = obj.AddComponent<Text>();
-            txt.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            txt.font = KindFallFontProvider.GetMysticFont();
             txt.text = content;
             txt.fontSize = size;
             txt.fontStyle = style;

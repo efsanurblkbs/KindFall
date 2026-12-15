@@ -51,12 +51,19 @@ namespace KindFall.Core
             { "back", ("GERİ DÖN", "BACK") },
 
             // Level Complete UI
-            { "level_complete", ("BÖLÜM TAMAMLANDI!", "LEVEL COMPLETE!") },
-            { "next_island_unlocked", ("★ YENİ KARA PARÇASININ KİLİDİ AÇILDI! ★", "★ NEW CONTINENT UNLOCKED! ★") },
+            { "level_complete", ("BÖLÜM TAMAMLANDI", "LEVEL COMPLETE") },
+            { "next_island_unlocked", ("«  YENİ KARA PARÇASININ KİLİDİ AÇILDI!  »", "«  NEW CONTINENT UNLOCKED!  »") },
             { "next_level", ("SONRAKİ BÖLÜM", "NEXT LEVEL") },
             { "next_level_soon", ("SONRAKİ BÖLÜM (YAKINDA)", "NEXT LEVEL (SOON)") },
             { "replay_level", ("TEKRAR OYNA", "REPLAY LEVEL") },
             { "main_menu", ("DÜNYA HARİTASI", "WORLD MAP") },
+            { "title_menu", ("ANA MENÜ", "MAIN MENU") },
+
+            // Game Over UI
+            { "game_over_title", ("YENİLDİNİZ", "YOU FELL") },
+            { "princess_fallen", ("Prenses düştü", "Princess has fallen") },
+            { "dragon_fallen", ("Ejderha düştü", "Dragon has fallen") },
+            { "try_again", ("TEKRAR OYNA", "PLAY AGAIN") },
 
             // World Map
             { "world_map_title", ("KINDFALL  —  DÜNYA HARİTASI", "KINDFALL  —  WORLD MAP") },

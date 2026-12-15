@@ -17,4 +17,4 @@ MonoBehaviour:
   heartFullSprite: {fileID: 21300000, guid: b1087c2440a2e44f5a683a1830fc61b7, type: 3}
   heartEmptySprite: {fileID: 21300000, guid: 883cacfddd4f546a6a020b658aef9c71, type: 3}
   coinSprite: {fileID: 21300000, guid: 7d217437fd8e649d8b4ad0639495647a, type: 3}
-  sdfFont: {fileID: 11400000, guid: 9b6200796f1af4234ad559d14d41ac57, type: 2}
+  sdfFont: {fileID: 11400000, guid: abefb6a5c8a6341cbbeba7c267483bd9, type: 2}

@@ -1,11 +1,12 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace KindFall.Core
 {
     /// <summary>
     /// 5 kara parçası ve her birinde 4 bölüm (toplam 20 bölüm) için ilerleme ve kilit açma durumunu yönetir.
-    /// İlerleme PlayerPrefs üzerinde saklanır.
+    /// İlerleme ve toplanan tek seferlik altınlar PlayerPrefs üzerinde saklanır.
     /// </summary>
     public static class GameProgressManager
     {
@@ -15,6 +16,15 @@ namespace KindFall.Core
         private const string CompletedKeyPrefix = "KindFall_LevelCompleted_";
         private const string PrincessGoldKey = "KindFall_PrincessGold";
         private const string DragonGoldKey = "KindFall_DragonGold";
+        private const string CollectedCoinsKey = "KindFall_CollectedCoinIds";
+
+        private static HashSet<string> collectedCoinIds;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetCaches()
+        {
+            collectedCoinIds = null;
+        }
 
         /// <summary>
         /// 5 kara parçasının görünen adları.
@@ -120,6 +130,47 @@ namespace KindFall.Core
             PlayerPrefs.SetInt(key, updated);
             PlayerPrefs.Save();
             OnCoinsChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// Belirtilen kimliğe sahip altın (veya tek seferlik altın ödülü) daha önce toplandı mı?
+        /// </summary>
+        public static bool IsCoinCollected(string coinId)
+        {
+            if (string.IsNullOrEmpty(coinId)) return false;
+            EnsureCollectedCoinsLoaded();
+            return collectedCoinIds.Contains(coinId);
+        }
+
+        /// <summary>
+        /// Belirtilen altını kalıcı olarak toplandı şeklinde işaretler; bölüm tekrar oynandığında aktif olmaz.
+        /// </summary>
+        public static void MarkCoinCollected(string coinId)
+        {
+            if (string.IsNullOrEmpty(coinId)) return;
+            EnsureCollectedCoinsLoaded();
+            if (collectedCoinIds.Add(coinId))
+            {
+                PlayerPrefs.SetString(CollectedCoinsKey, string.Join("|", collectedCoinIds));
+                PlayerPrefs.Save();
+            }
+        }
+
+        private static void EnsureCollectedCoinsLoaded()
+        {
+            if (collectedCoinIds != null) return;
+            collectedCoinIds = new HashSet<string>();
+            string raw = PlayerPrefs.GetString(CollectedCoinsKey, string.Empty);
+            if (string.IsNullOrEmpty(raw)) return;
+
+            string[] parts = raw.Split('|');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(parts[i]))
+                {
+                    collectedCoinIds.Add(parts[i]);
+                }
+            }
         }
 
         /// <summary>
@@ -237,6 +288,8 @@ namespace KindFall.Core
             }
             PlayerPrefs.DeleteKey(PrincessGoldKey);
             PlayerPrefs.DeleteKey(DragonGoldKey);
+            PlayerPrefs.DeleteKey(CollectedCoinsKey);
+            collectedCoinIds?.Clear();
             PlayerPrefs.Save();
             OnProgressChanged?.Invoke();
             OnCoinsChanged?.Invoke();
