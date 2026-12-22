@@ -192,6 +192,8 @@ namespace KindFall.Player.Princess
         private float jumpBufferTimer;
         private float inputLockEndTime;
         private Coroutine freezeCoroutine;
+        private Coroutine crouchSettleCoroutine;
+        private float baseScaleY = 1.4f;
         private float standingColliderHeight = 1.08f;
         private Vector2 standingColliderLocalSize = new Vector2(0.55f, 1.08f);
         private Vector2 standingColliderLocalOffset = Vector2.zero;
@@ -209,6 +211,7 @@ namespace KindFall.Player.Princess
             if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
             rb.gravityScale = defaultGravityScale;
+            baseScaleY = Mathf.Abs(transform.localScale.y) > 0.01f ? transform.localScale.y : 1f;
             if (mainCollider != null) standingColliderHeight = mainCollider.bounds.size.y;
             if (mainCollider is CapsuleCollider2D cap)
             {
@@ -683,6 +686,44 @@ namespace KindFall.Player.Princess
                 }
                 Physics2D.SyncTransforms();
             }
+
+            if (crouchSettleCoroutine != null)
+            {
+                StopCoroutine(crouchSettleCoroutine);
+                crouchSettleCoroutine = null;
+            }
+
+            if (crouching)
+            {
+                crouchSettleCoroutine = StartCoroutine(CrouchSettleRoutine());
+            }
+            else
+            {
+                Vector3 s = transform.localScale;
+                s.y = baseScaleY;
+                transform.localScale = s;
+            }
+        }
+
+        private IEnumerator CrouchSettleRoutine()
+        {
+            const float duration = 0.08f;
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                float factor = Mathf.Lerp(0.92f, 1f, Mathf.SmoothStep(0f, 1f, t));
+                Vector3 s = transform.localScale;
+                s.y = baseScaleY * factor;
+                transform.localScale = s;
+                yield return null;
+            }
+
+            Vector3 finalScale = transform.localScale;
+            finalScale.y = baseScaleY;
+            transform.localScale = finalScale;
+            crouchSettleCoroutine = null;
         }
 
         /// <summary>

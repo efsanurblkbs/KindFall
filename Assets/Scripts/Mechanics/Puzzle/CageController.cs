@@ -58,11 +58,14 @@ namespace KindFall.Mechanics.Puzzle
 
         private Collider2D cageCollider;
         private Color originalColor = Color.white;
+        private Vector3 restLocalPos;
         private Coroutine flashCoroutine;
+        private Coroutine shakeCoroutine;
 
         private void Awake()
         {
             cageCollider = GetComponent<Collider2D>();
+            restLocalPos = transform.localPosition;
 
             if (spriteRenderer == null)
             {
@@ -94,16 +97,26 @@ namespace KindFall.Mechanics.Puzzle
             OnCageDamaged?.Invoke(CurrentHealth, maxHealth);
 
             TriggerHitFlash();
+            TriggerHitShake(hitDirection);
+            StartCoroutine(ImpactSparksRoutine(hitDirection));
+            StartCoroutine(HitStopRoutine(0.045f));
 
             if (CurrentHealth <= 0f)
             {
-                BreakCage();
+                BreakCage(hitDirection);
             }
         }
 
-        private void BreakCage()
+        private void BreakCage(Vector2 hitDirection)
         {
             IsBroken = true;
+
+            if (shakeCoroutine != null)
+            {
+                StopCoroutine(shakeCoroutine);
+                shakeCoroutine = null;
+            }
+            transform.localPosition = restLocalPos;
 
             if (disableColliderOnBreak && cageCollider != null)
             {
@@ -118,6 +131,8 @@ namespace KindFall.Mechanics.Puzzle
                     spriteRenderer.sprite = brokenSprite;
                 }
             }
+
+            StartCoroutine(BreakDebrisRoutine(hitDirection));
 
             if (grantPrincessGoldOnBreak)
             {
@@ -224,6 +239,163 @@ namespace KindFall.Mechanics.Puzzle
             }
 
             flashCoroutine = null;
+        }
+
+        private void TriggerHitShake(Vector2 hitDirection)
+        {
+            if (shakeCoroutine != null)
+            {
+                StopCoroutine(shakeCoroutine);
+            }
+            shakeCoroutine = StartCoroutine(HitShakeRoutine(hitDirection));
+        }
+
+        private IEnumerator HitShakeRoutine(Vector2 hitDirection)
+        {
+            float dirX = Mathf.Abs(hitDirection.x) > 0.1f ? Mathf.Sign(hitDirection.x) : 1f;
+            float elapsed = 0f;
+            const float duration = 0.14f;
+
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float damp = 1f - Mathf.Clamp01(elapsed / duration);
+                float offsetX = Mathf.Sin(elapsed * 75f) * 0.10f * damp + dirX * 0.06f * damp;
+                float offsetY = Mathf.Cos(elapsed * 55f) * 0.04f * damp;
+                transform.localPosition = restLocalPos + new Vector3(offsetX, offsetY, 0f);
+                yield return null;
+            }
+
+            transform.localPosition = restLocalPos;
+            shakeCoroutine = null;
+        }
+
+        private IEnumerator HitStopRoutine(float duration)
+        {
+            if (Time.timeScale == 0f) yield break;
+            float originalScale = Time.timeScale;
+            Time.timeScale = 0f;
+            yield return new WaitForSecondsRealtime(duration);
+            Time.timeScale = originalScale;
+        }
+
+        private IEnumerator ImpactSparksRoutine(Vector2 hitDirection)
+        {
+            Texture2D tex = new Texture2D(2, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            tex.SetPixels(new[] { Color.white, Color.white, Color.white, Color.white });
+            tex.Apply();
+            Sprite sparkSprite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f), 24f);
+
+            float baseDirX = Mathf.Abs(hitDirection.x) > 0.1f ? Mathf.Sign(hitDirection.x) : 1f;
+            var sparks = new List<(Transform tr, SpriteRenderer sr, Vector2 vel, Color col)>();
+
+            for (int i = 0; i < 10; i++)
+            {
+                GameObject s = new GameObject($"CageSpark_{i}");
+                s.transform.position = transform.position + new Vector3(UnityEngine.Random.Range(-0.18f, 0.18f), UnityEngine.Random.Range(-0.22f, 0.22f), 0f);
+                SpriteRenderer sr = s.AddComponent<SpriteRenderer>();
+                sr.sprite = sparkSprite;
+                sr.sortingOrder = spriteRenderer != null ? spriteRenderer.sortingOrder + 2 : 9;
+
+                Color col = (i % 2 == 0)
+                    ? new Color(1f, 0.92f, 0.52f, 1f)
+                    : new Color(1f, 0.62f, 0.22f, 1f);
+                sr.color = col;
+
+                Vector2 vel = new Vector2(
+                    baseDirX * UnityEngine.Random.Range(1.2f, 4.4f) + UnityEngine.Random.Range(-1.2f, 1.2f),
+                    UnityEngine.Random.Range(0.6f, 3.6f));
+                sparks.Add((s.transform, sr, vel, col));
+            }
+
+            float elapsed = 0f;
+            const float dur = 0.28f;
+            while (elapsed < dur)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / dur);
+                for (int i = 0; i < sparks.Count; i++)
+                {
+                    var item = sparks[i];
+                    if (item.tr == null) continue;
+                    item.vel.y -= 9.5f * Time.deltaTime;
+                    item.tr.position += (Vector3)(item.vel * Time.deltaTime);
+                    sparks[i] = item;
+                    Color c = item.col;
+                    c.a = 1f - t;
+                    item.sr.color = c;
+                }
+                yield return null;
+            }
+
+            for (int i = 0; i < sparks.Count; i++)
+            {
+                if (sparks[i].tr != null) Destroy(sparks[i].tr.gameObject);
+            }
+            Destroy(sparkSprite);
+            Destroy(tex);
+        }
+
+        private IEnumerator BreakDebrisRoutine(Vector2 hitDirection)
+        {
+            Texture2D tex = new Texture2D(3, 2, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            tex.SetPixels(new[] { Color.white, Color.white, Color.white, Color.white, Color.white, Color.white });
+            tex.Apply();
+            Sprite shardSprite = Sprite.Create(tex, new Rect(0, 0, 3, 2), new Vector2(0.5f, 0.5f), 20f);
+
+            float baseDirX = Mathf.Abs(hitDirection.x) > 0.1f ? Mathf.Sign(hitDirection.x) : 1f;
+            var shards = new List<(Transform tr, SpriteRenderer sr, Vector2 vel, float rotSpeed, Color col)>();
+
+            for (int i = 0; i < 14; i++)
+            {
+                GameObject p = new GameObject($"CageDebris_{i}");
+                p.transform.position = transform.position + new Vector3(UnityEngine.Random.Range(-0.28f, 0.28f), UnityEngine.Random.Range(-0.30f, 0.30f), 0f);
+                float scale = UnityEngine.Random.Range(0.75f, 1.35f);
+                p.transform.localScale = new Vector3(scale, scale, 1f);
+
+                SpriteRenderer sr = p.AddComponent<SpriteRenderer>();
+                sr.sprite = shardSprite;
+                sr.sortingOrder = spriteRenderer != null ? spriteRenderer.sortingOrder + 2 : 9;
+
+                Color col = (i % 3 == 0)
+                    ? new Color(0.52f, 0.56f, 0.62f, 1f)
+                    : new Color(0.24f, 0.26f, 0.30f, 1f);
+                sr.color = col;
+
+                Vector2 vel = new Vector2(
+                    baseDirX * UnityEngine.Random.Range(1.0f, 4.8f) + UnityEngine.Random.Range(-2.2f, 2.2f),
+                    UnityEngine.Random.Range(1.8f, 5.2f));
+                float rotSpeed = UnityEngine.Random.Range(-360f, 360f);
+                shards.Add((p.transform, sr, vel, rotSpeed, col));
+            }
+
+            float elapsed = 0f;
+            const float dur = 0.62f;
+            while (elapsed < dur)
+            {
+                elapsed += Time.deltaTime;
+                float t = Mathf.Clamp01(elapsed / dur);
+                for (int i = 0; i < shards.Count; i++)
+                {
+                    var item = shards[i];
+                    if (item.tr == null) continue;
+                    item.vel.y -= 11.5f * Time.deltaTime;
+                    item.tr.position += (Vector3)(item.vel * Time.deltaTime);
+                    item.tr.Rotate(0f, 0f, item.rotSpeed * Time.deltaTime);
+                    shards[i] = item;
+                    Color c = item.col;
+                    c.a = 1f - t;
+                    item.sr.color = c;
+                }
+                yield return null;
+            }
+
+            for (int i = 0; i < shards.Count; i++)
+            {
+                if (shards[i].tr != null) Destroy(shards[i].tr.gameObject);
+            }
+            Destroy(shardSprite);
+            Destroy(tex);
         }
     }
 }

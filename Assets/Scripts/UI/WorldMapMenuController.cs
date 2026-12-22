@@ -79,7 +79,7 @@ namespace KindFall.UI
 
         private static readonly Vector2[,] IslandLevelNodeOffsets =
         {
-            { new Vector2(195f, -105f), new Vector2(65f, -190f), new Vector2(-110f, -165f), new Vector2(-280f, -85f) },
+            { new Vector2(155f, -205f), new Vector2(15f, -265f), new Vector2(-135f, -230f), new Vector2(-270f, -110f) },
             { new Vector2(-235f, -85f), new Vector2(-55f, 25f), new Vector2(125f, -35f), new Vector2(245f, 80f) },
             { new Vector2(-220f, -60f), new Vector2(-35f, 40f), new Vector2(135f, -45f), new Vector2(250f, 65f) },
             { new Vector2(-220f, -40f), new Vector2(-45f, 55f), new Vector2(125f, -20f), new Vector2(235f, 75f) },
@@ -199,18 +199,67 @@ namespace KindFall.UI
 
                 if (slot.titleText != null)
                 {
+                    if (slot.titleText.transform.parent != null)
+                    {
+                        Transform labelBgTr = slot.titleText.transform.parent;
+                        RectTransform bgRt = labelBgTr.GetComponent<RectTransform>();
+                        if (bgRt != null) bgRt.sizeDelta = new Vector2(320f, 72f);
+
+                        Image labelImg = labelBgTr.GetComponent<Image>();
+                        Image wizImg = wizardRoomButton != null ? wizardRoomButton.GetComponent<Image>() : null;
+                        if (labelImg != null && wizImg != null && wizImg.sprite != null)
+                        {
+                            labelImg.sprite = wizImg.sprite;
+                            labelImg.type = wizImg.type;
+                            labelImg.color = Color.white;
+                            labelImg.preserveAspect = false;
+                        }
+
+                        Outline labelOutline = labelBgTr.GetComponent<Outline>();
+                        if (labelOutline != null) labelOutline.enabled = false;
+                    }
+
+                    RectTransform titleRt = slot.titleText.GetComponent<RectTransform>();
+                    if (titleRt != null)
+                    {
+                        titleRt.anchoredPosition = new Vector2(0f, 12f);
+                        titleRt.sizeDelta = new Vector2(290f, 28f);
+                    }
+
                     slot.titleText.text = GameProgressManager.GetIslandName(i);
-                    slot.titleText.color = new Color(0.98f, 0.94f, 0.80f, 1f);
+                    slot.titleText.fontStyle = FontStyle.Bold;
+                    slot.titleText.alignment = TextAnchor.MiddleCenter;
+                    slot.titleText.horizontalOverflow = HorizontalWrapMode.Overflow;
+                    slot.titleText.color = new Color(0.99f, 0.96f, 0.84f, 1f);
+                    EnsureBoldOutline(slot.titleText);
                 }
 
                 if (slot.statusText != null)
                 {
+                    RectTransform statusRt = slot.statusText.GetComponent<RectTransform>();
+                    if (statusRt != null)
+                    {
+                        statusRt.anchoredPosition = new Vector2(0f, -13f);
+                        statusRt.sizeDelta = new Vector2(290f, 24f);
+                    }
+
                     slot.statusText.text = $"{completed} / {GameProgressManager.LevelsPerIsland}";
+                    slot.statusText.fontStyle = FontStyle.Bold;
+                    slot.statusText.alignment = TextAnchor.MiddleCenter;
                     slot.statusText.color = completed >= GameProgressManager.LevelsPerIsland
                         ? new Color(0.45f, 1f, 0.72f, 1f)
                         : new Color(1f, 0.88f, 0.48f, 1f);
+                    EnsureBoldOutline(slot.statusText);
                 }
             }
+        }
+
+        private static void EnsureBoldOutline(Text text)
+        {
+            Outline outline = text.GetComponent<Outline>();
+            if (outline == null) outline = text.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.05f, 0.04f, 0.02f, 0.95f);
+            outline.effectDistance = new Vector2(1.2f, -1.2f);
         }
 
         private void SelectIsland(int islandIndex)
@@ -496,18 +545,23 @@ namespace KindFall.UI
                 nodeBtn.colors = cb;
                 nodeBtn.onClick.AddListener(() => PlayLevel(capturedLevel));
 
-                Text numTxt = CreatePathText(nodeObj.transform, "Number", "", 16, FontStyle.Bold,
-                    Color.clear, Vector2.zero, Vector2.zero, font);
+                Text numTxt = CreatePathText(nodeObj.transform, "Number", (l + 1).ToString(), 38, FontStyle.Bold,
+                    Color.white, new Vector2(0f, 6f), new Vector2(80f, 56f), font);
                 numTxt.raycastTarget = false;
-                numTxt.gameObject.SetActive(false);
+                Outline numOutline = numTxt.GetComponent<Outline>();
+                if (numOutline != null) numOutline.effectDistance = new Vector2(2f, -2f);
 
-                Text titleTxt = CreatePathText(nodeObj.transform, "Title", $"Bölüm {l + 1}", 15, FontStyle.Bold,
-                    new Color(0.98f, 0.97f, 0.92f, 1f), new Vector2(0f, -54f), new Vector2(200f, 28f), font);
+                Text titleTxt = CreatePathText(nodeObj.transform, "Title", $"Bölüm {l + 1}", 20, FontStyle.Bold,
+                    new Color(0.99f, 0.98f, 0.94f, 1f), new Vector2(0f, -60f), new Vector2(260f, 34f), font);
                 titleTxt.raycastTarget = false;
+                Outline titleOutline = titleTxt.GetComponent<Outline>();
+                if (titleOutline != null) titleOutline.effectDistance = new Vector2(1.8f, -1.8f);
 
-                Text statusTxt = CreatePathText(nodeObj.transform, "Status", "", 13, FontStyle.Bold,
-                    new Color(1f, 0.88f, 0.42f, 1f), new Vector2(0f, -74f), new Vector2(180f, 22f), font);
+                Text statusTxt = CreatePathText(nodeObj.transform, "Status", "", 16, FontStyle.Bold,
+                    new Color(1f, 0.88f, 0.42f, 1f), new Vector2(0f, -86f), new Vector2(220f, 28f), font);
                 statusTxt.raycastTarget = false;
+                Outline statusOutline = statusTxt.GetComponent<Outline>();
+                if (statusOutline != null) statusOutline.effectDistance = new Vector2(1.5f, -1.5f);
 
                 pathNodeRects[l] = nRt;
                 pathNodeButtons[l] = nodeBtn;
@@ -520,14 +574,25 @@ namespace KindFall.UI
             GameObject backObj = new GameObject("BackToMapButton");
             backObj.transform.SetParent(islandPathOverlay.transform, false);
             RectTransform backRt = backObj.AddComponent<RectTransform>();
-            backRt.anchoredPosition = new Vector2(0f, -445f);
-            backRt.sizeDelta = new Vector2(250f, 52f);
+            backRt.anchoredPosition = new Vector2(0f, -475f);
+            backRt.sizeDelta = new Vector2(290f, 60f);
 
             Image backImg = backObj.AddComponent<Image>();
-            backImg.color = new Color(0.16f, 0.14f, 0.20f, 0.94f);
-            Outline backOut = backObj.AddComponent<Outline>();
-            backOut.effectColor = new Color(0.84f, 0.68f, 0.34f, 0.9f);
-            backOut.effectDistance = new Vector2(2f, -2f);
+            Image wizBtnImg = wizardRoomButton != null ? wizardRoomButton.GetComponent<Image>() : null;
+            if (wizBtnImg != null && wizBtnImg.sprite != null)
+            {
+                backImg.sprite = wizBtnImg.sprite;
+                backImg.type = wizBtnImg.type;
+                backImg.color = Color.white;
+                backImg.preserveAspect = true;
+            }
+            else
+            {
+                backImg.color = new Color(0.16f, 0.14f, 0.20f, 0.94f);
+                Outline backOut = backObj.AddComponent<Outline>();
+                backOut.effectColor = new Color(0.84f, 0.68f, 0.34f, 0.9f);
+                backOut.effectDistance = new Vector2(2f, -2f);
+            }
 
             Button backBtn = backObj.AddComponent<Button>();
             backBtn.targetGraphic = backImg;
@@ -536,40 +601,42 @@ namespace KindFall.UI
                 if (!isTransitioning) StartCoroutine(CinematicZoomOutRoutine());
             });
 
-            pathBackButtonText = CreatePathText(backObj.transform, "Label", "Haritaya Dön", 22, FontStyle.Bold,
-                new Color(0.98f, 0.94f, 0.82f, 1f), Vector2.zero, new Vector2(230f, 44f), font);
+            pathBackButtonText = CreatePathText(backObj.transform, "Label", "Haritaya Dön", 24, FontStyle.Bold,
+                new Color(0.99f, 0.96f, 0.84f, 1f), Vector2.zero, new Vector2(260f, 50f), font);
             pathBackButtonText.raycastTarget = false;
+            Outline backTxtOut = pathBackButtonText.GetComponent<Outline>();
+            if (backTxtOut != null) backTxtOut.effectDistance = new Vector2(1.5f, -1.5f);
 
             islandPathOverlay.SetActive(false);
         }
 
         private Sprite CreateStoneDiscSprite(int number, Color topColor, Color highlightColor)
         {
-            const int size = 18;
+            const int size = 36;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Point
             };
 
             Color clear = new Color(0f, 0f, 0f, 0f);
-            Color groundShadow = new Color(0.03f, 0.05f, 0.07f, 0.60f);
+            Color groundShadow = new Color(0.03f, 0.05f, 0.07f, 0.62f);
             Color baseDark = new Color(0.24f, 0.27f, 0.32f, 1f);
             Color baseStone = new Color(0.54f, 0.58f, 0.64f, 1f);
             Color rimDark = new Color(0.10f, 0.12f, 0.16f, 1f);
 
-            const float cx = 8.5f;
-            const float shadowCy = 5.5f;
-            const float baseCy = 7.0f;
-            const float topCy = 10.0f;
+            const float cx = 17.5f;
+            const float shadowCy = 11.0f;
+            const float baseCy = 14.0f;
+            const float topCy = 20.0f;
 
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float dx = (x - cx) / 7.8f;
-                    float dyShadow = (y - shadowCy) / 5.2f;
-                    float dyBase = (y - baseCy) / 5.8f;
-                    float dyTop = (y - topCy) / 5.6f;
+                    float dx = (x - cx) / 15.6f;
+                    float dyShadow = (y - shadowCy) / 10.4f;
+                    float dyBase = (y - baseCy) / 11.6f;
+                    float dyTop = (y - topCy) / 11.2f;
 
                     float rShadow = dx * dx + dyShadow * dyShadow;
                     float rBase = dx * dx + dyBase * dyBase;
@@ -579,71 +646,24 @@ namespace KindFall.UI
                     if (rShadow <= 1.0f) px = groundShadow;
                     if (rBase <= 1.0f)
                     {
-                        px = rBase > 0.78f ? rimDark : (y < 6 ? baseDark : baseStone);
+                        px = rBase > 0.80f ? rimDark : (y < 12 ? baseDark : baseStone);
                     }
                     if (rTop <= 0.94f)
                     {
-                        if (rTop > 0.72f) px = baseStone;
-                        else if (rTop > 0.56f) px = rimDark;
-                        else px = (y > 11 && x < 11) ? highlightColor : topColor;
+                        if (rTop > 0.74f) px = baseStone;
+                        else if (rTop > 0.60f) px = rimDark;
+                        else px = (y > 22 && x < 22) ? highlightColor : topColor;
                     }
                     tex.SetPixel(x, y, px);
                 }
             }
 
-            DrawPixelDigit(tex, number, 7, 8, Color.white, rimDark);
             tex.Apply();
             generatedTextures.Add(tex);
 
-            Sprite sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 18f);
+            Sprite sp = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 36f);
             generatedSprites.Add(sp);
             return sp;
-        }
-
-        private static void DrawPixelDigit(Texture2D tex, int digit, int ox, int oy, Color fg, Color outline)
-        {
-            string[] mask;
-            switch (digit)
-            {
-                case 1:
-                    mask = new[] { "010", "110", "010", "010", "111" };
-                    break;
-                case 2:
-                    mask = new[] { "111", "001", "111", "100", "111" };
-                    break;
-                case 3:
-                    mask = new[] { "111", "001", "111", "001", "111" };
-                    break;
-                default:
-                    mask = new[] { "101", "101", "111", "001", "001" };
-                    break;
-            }
-
-            // 1px dark drop shadow behind pixel digit
-            for (int row = 0; row < 5; row++)
-            {
-                for (int col = 0; col < 3; col++)
-                {
-                    if (mask[row][col] == '1')
-                    {
-                        int px = ox + col;
-                        int py = oy + (4 - row);
-                        tex.SetPixel(px + 1, py - 1, outline);
-                    }
-                }
-            }
-            for (int row = 0; row < 5; row++)
-            {
-                for (int col = 0; col < 3; col++)
-                {
-                    if (mask[row][col] == '1')
-                    {
-                        int px = ox + col;
-                        int py = oy + (4 - row);
-                        tex.SetPixel(px, py, fg);
-                    }
-                }
-            }
         }
 
         private void BuildFadeOverlay()
@@ -696,7 +716,7 @@ namespace KindFall.UI
                     }
                     else if (completed)
                     {
-                        pathNodeStatuses[l].text = isEn ? "COMPLETED ✓" : "TAMAMLANDI ✓";
+                        pathNodeStatuses[l].text = isEn ? "COMPLETED" : "TAMAMLANDI";
                         pathNodeStatuses[l].color = new Color(0.45f, 1f, 0.72f, 1f);
                     }
                     else
