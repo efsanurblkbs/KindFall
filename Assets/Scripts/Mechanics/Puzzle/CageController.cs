@@ -8,6 +8,7 @@ using KindFall.Core;
 using KindFall.Core.Interfaces;
 using KindFall.Player.Common;
 using KindFall.Player.Princess;
+using KindFall.UI;
 
 namespace KindFall.Mechanics.Puzzle
 {
@@ -61,6 +62,20 @@ namespace KindFall.Mechanics.Puzzle
         private Vector3 restLocalPos;
         private Coroutine flashCoroutine;
         private Coroutine shakeCoroutine;
+        private bool isHitStopActive;
+        private float hitStopSavedScale = 1f;
+
+        private void OnDisable()
+        {
+            if (isHitStopActive)
+            {
+                isHitStopActive = false;
+                if (!GameOverUI.IsShowing)
+                {
+                    Time.timeScale = hitStopSavedScale > 0.01f ? hitStopSavedScale : 1f;
+                }
+            }
+        }
 
         private void Awake()
         {
@@ -272,11 +287,16 @@ namespace KindFall.Mechanics.Puzzle
 
         private IEnumerator HitStopRoutine(float duration)
         {
-            if (Time.timeScale == 0f) yield break;
-            float originalScale = Time.timeScale;
+            if (isHitStopActive || Time.timeScale == 0f || GameOverUI.IsShowing) yield break;
+            hitStopSavedScale = Time.timeScale;
+            isHitStopActive = true;
             Time.timeScale = 0f;
             yield return new WaitForSecondsRealtime(duration);
-            Time.timeScale = originalScale;
+            isHitStopActive = false;
+            if (!GameOverUI.IsShowing)
+            {
+                Time.timeScale = hitStopSavedScale;
+            }
         }
 
         private IEnumerator ImpactSparksRoutine(Vector2 hitDirection)

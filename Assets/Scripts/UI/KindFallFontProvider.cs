@@ -270,6 +270,8 @@ namespace KindFall.UI
         private string lastSyncedText;
         private Color lastSyncedColor;
         private int lastSyncedSize = -1;
+        private HorizontalWrapMode lastSyncedWrap = (HorizontalWrapMode)(-1);
+        private TextAnchor lastSyncedAlignment = (TextAnchor)(-1);
 
         public void Initialize(Text source, TMP_FontAsset sdfFont)
         {
@@ -340,6 +342,20 @@ namespace KindFall.UI
             {
                 lastSyncedSize = legacyText.fontSize;
                 tmpText.fontSize = lastSyncedSize;
+            }
+
+            if (lastSyncedWrap != legacyText.horizontalOverflow)
+            {
+                lastSyncedWrap = legacyText.horizontalOverflow;
+                tmpText.textWrappingMode = lastSyncedWrap == HorizontalWrapMode.Wrap
+                    ? TextWrappingModes.Normal
+                    : TextWrappingModes.NoWrap;
+            }
+
+            if (lastSyncedAlignment != legacyText.alignment)
+            {
+                lastSyncedAlignment = legacyText.alignment;
+                tmpText.alignment = KindFallFontProvider.ToTmpAlignment(lastSyncedAlignment);
             }
         }
     }
