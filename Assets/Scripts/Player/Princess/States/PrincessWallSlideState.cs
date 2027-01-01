@@ -33,10 +33,17 @@ namespace KindFall.Player.Princess
                 return;
             }
 
-            // Yere temas ettiyse zemin durumuna dön
+            // Yere temas ettiyse zemin durumuna dön (yön tuşu basılıysa doğrudan koşmaya devam et)
             if (controller.CheckIsGrounded())
             {
-                stateMachine.ChangeState(controller.IdleState);
+                if (Mathf.Abs(controller.MoveInput.x) > 0.05f)
+                {
+                    stateMachine.ChangeState(controller.RunState);
+                }
+                else
+                {
+                    stateMachine.ChangeState(controller.IdleState);
+                }
                 return;
             }
 

@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 using KindFall.Player.Common;
 using KindFall.Player.Dragon;
 using KindFall.Player.Princess;
@@ -26,6 +27,14 @@ namespace KindFall.World.Hazards
 
         private float nextFireTime;
         private DragonController dragon;
+
+        private void Awake()
+        {
+            if (SceneManager.GetActiveScene().name == "Level_02")
+            {
+                gameObject.SetActive(false);
+            }
+        }
 
         private void Start()
         {

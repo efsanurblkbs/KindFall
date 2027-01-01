@@ -35,7 +35,6 @@ namespace KindFall.Editor
         private const string MovingPlatformSpritePath = "Assets/Art/Environment/MovingRunicPlatform.png";
         private const string CrouchTunnelSpritePath = "Assets/Art/Environment/CrouchTunnelBlock.png";
         private const string PlateSpritePath = "Assets/Art/Props/PressurePlate_Carved.png";
-        private const string TrapPlateSpritePath = "Assets/Art/Props/TrapPressurePlate.png";
         private const string SideGateSpritePath = "Assets/Art/Props/SideDungeonGate.png";
         private const string CoinSpritePath = "Assets/Art/Props/GoldCoin.png";
         private const string LavaPoolSpritePath = "Assets/Art/Props/LavaPool.png";
@@ -46,8 +45,6 @@ namespace KindFall.Editor
         private const string PrisonCageSpritePath = "Assets/Art/Props/PrisonCage.png";
         private const string EntryDoorSpritePath = "Assets/Art/Props/DungeonExitDoor.png";
         private const string FallingSpikeSpritePath = "Assets/Art/Props/FallingSpike.png";
-        private const string ArrowDispenserSpritePath = "Assets/Art/Props/ArrowDispenser.png";
-        private const string DungeonArrowSpritePath = "Assets/Art/Props/DungeonArrow.png";
         private const string TutorialPlaquePath = "Assets/Art/UI/TutorialPlaque.png";
         private const string TutorialKeyBadgePath = "Assets/Art/UI/TutorialKeyBadge.png";
 
@@ -76,7 +73,6 @@ namespace KindFall.Editor
             Sprite movingPlatformSprite = ConfigureSprite(MovingPlatformSpritePath, 48f, fullRect: false);
             Sprite crouchTunnelSprite = ConfigureSprite(CrouchTunnelSpritePath, 48f, fullRect: false);
             Sprite plateSprite = ConfigureSprite(PlateSpritePath, 64f, fullRect: false);
-            Sprite trapPlateSprite = ConfigureSprite(TrapPlateSpritePath, 48f, fullRect: false);
             Sprite sideGateSprite = ConfigureSprite(SideGateSpritePath, 64f, fullRect: false);
             Sprite coinSprite = ConfigureSprite(CoinSpritePath, 64f, fullRect: false);
             Sprite lavaSprite = ConfigureSprite(LavaPoolSpritePath, 48f, fullRect: false);
@@ -88,8 +84,6 @@ namespace KindFall.Editor
             Sprite cageBrokenSprite = ConfigureSprite("Assets/Art/Props/PrisonCage_Broken.png", 48f, false);
             Sprite entryDoorSprite = ConfigureSprite(EntryDoorSpritePath, 64f, false);
             Sprite fallingSpikeSprite = ConfigureSprite(FallingSpikeSpritePath, 48f, false);
-            Sprite arrowDispenserSprite = ConfigureSprite(ArrowDispenserSpritePath, 48f, false);
-            Sprite dungeonArrowSprite = ConfigureSprite(DungeonArrowSpritePath, 48f, false);
             Sprite tutPlaqueSprite = ConfigureSprite(TutorialPlaquePath, 100f, false, smoothUi: true, spriteBorder: new Vector4(20f, 20f, 20f, 20f));
             Sprite tutKeyBadgeSprite = ConfigureSprite(TutorialKeyBadgePath, 100f, false, smoothUi: true);
 
@@ -214,23 +208,6 @@ namespace KindFall.Editor
             CreateStonePlatform("Platform_Z2_High", new Vector3(2.4f, groundTopY + 2.15f, 0f), stonePlatformSprite);
             CreateStonePlatform("Platform_Z2_Mid", new Vector3(5.6f, groundTopY + 1.25f, 0f), stonePlatformSprite);
 
-            // Lanetli Kırmızı Tuzak Plakası: Üstüne basılınca tavandaki 3 ok fırlatıcı aşağı ok yağdırır!
-            PressurePlate z2TrapPlate = CreateCustomPlate(
-                "TrapPlate_Z2_CeilingArrows", new Vector3(2.4f, groundTopY + 0.12f, 0f),
-                trapPlateSprite, onlyPrincess: false, allowDragon: true, releaseDelay: 0.15f,
-                releasedColor: Color.white, pressedColor: new Color(1f, 0.35f, 0.35f, 1f),
-                isCursedTrap: true);
-
-            CreateLinkedArrowTrap("CeilingArrow_Z2_1", new Vector3(0.9f, ceilingY - 0.10f, 0f),
-                arrowDispenserSprite, dungeonArrowSprite, Vector2.down, fireOnTrigger: true,
-                triggers: new MonoBehaviour[] { z2TrapPlate }, arrowSpeed: 8.8f, burstCount: 2, burstDelay: 0.22f);
-            CreateLinkedArrowTrap("CeilingArrow_Z2_2", new Vector3(2.4f, ceilingY - 0.10f, 0f),
-                arrowDispenserSprite, dungeonArrowSprite, Vector2.down, fireOnTrigger: true,
-                triggers: new MonoBehaviour[] { z2TrapPlate }, arrowSpeed: 9.2f, burstCount: 2, burstDelay: 0.22f);
-            CreateLinkedArrowTrap("CeilingArrow_Z2_3", new Vector3(3.9f, ceilingY - 0.10f, 0f),
-                arrowDispenserSprite, dungeonArrowSprite, Vector2.down, fireOnTrigger: true,
-                triggers: new MonoBehaviour[] { z2TrapPlate }, arrowSpeed: 8.8f, burstCount: 2, burstDelay: 0.22f);
-
             // Platformlar arası düşen dikenli engeller
             CreateFallingSpike("FallingSpike_Z2_Mid", new Vector3(5.6f, ceilingY - 0.15f, 0f), fallingSpikeSprite,
                 triggerHalfWidth: 1.55f, periodicInterval: 0f, phaseOffset: 0f, disableTrigger: null);
@@ -277,25 +254,14 @@ namespace KindFall.Editor
                 }
             }
 
-            // Yüksek İşbirliği Balkonu + Ejderha Butonu -> Kafes koridorundaki Duvar Ok Tuzağını durdurur!
+            // Yüksek Ejderha Platformu (Bonus altın rotası)
             CreateStonePlatform("Platform_Z2_DragonSwitch", new Vector3(11.8f, groundTopY + 3.55f, 0f), stonePlatformSprite);
-            PressurePlate z2DisarmPlate = CreateCustomPlate(
-                "Plate_Z2_DisarmWallArrow", new Vector3(11.8f, groundTopY + 3.92f, 0f),
-                plateSprite, onlyPrincess: false, allowDragon: true, releaseDelay: 0.25f,
-                releasedColor: Color.white, pressedColor: new Color(0.45f, 1f, 0.65f, 1f),
-                isCursedTrap: false);
 
             // =========================================================================
-            // BÖLGE 3 (x = +14.8 .. +31.5): Eğilme Tüneli + Yatay Ok, Lav Uçurumu,
+            // BÖLGE 3 (x = +14.8 .. +31.5): Eğilme Tüneli, Lav Uçurumu,
             // Hareketli Köprü & Ejderha Kontrollü İşbirlikçi Asansör Platformu
             // =========================================================================
             CreateCrouchTunnel("CrouchTunnel_Z3", new Vector3(15.6f, groundTopY, 0f), crouchTunnelSprite, wallPillarSprite);
-
-            // Tünelin sol yüzüne monteli Yatay Ok Fırlatıcı (Ejderha üst butona basınca durur; Prenses eğilerek veya kalkanla da geçebilir!)
-            CreateLinkedArrowTrap("WallArrow_Z2_CageLane", new Vector3(14.35f, groundTopY + 1.15f, 0f),
-                arrowDispenserSprite, dungeonArrowSprite, Vector2.left, fireOnTrigger: false,
-                triggers: new MonoBehaviour[] { z2DisarmPlate }, arrowSpeed: 7.4f, burstCount: 1,
-                fireInterval: 2.0f, initialDelay: 0.9f);
 
             // Dev Lav Uçurumu (3 lav havuzu: x = +17.5 .. +27.4)
             CreateLavaPool("LavaPool_Z3_A", new Vector3(19.2f, groundTopY - 0.06f, 0f), lavaSprite, lavaSprite1);
@@ -333,12 +299,13 @@ namespace KindFall.Editor
             // Alt Kat: Prenses (Lav, Kırılan Taşlar, Ejderha'ya Yardım Butonu, Lanetli Tuzak Plakası)
             // Üst Galeri: Ejderha (Üst Sarmaşık, Prenses'in Durdurduğu Ok Yağmuru, Üst Çift Kilit Butonu)
             // =========================================================================
-            // Orta Ayırıcı Taş Kat (x = +33.0 .. +45.6, y = groundTopY + 3.45 -> alt katta 2.05+ birim zıplama boşluğu, üstte 2.58 birim uçuş alanı!)
-            float[] deckXs = { 34.3f, 36.9f, 39.5f, 42.1f, 44.5f };
+            // Orta Ayırıcı Taş Kat (x = +33.0 .. +45.1 -> alt katta rahat zıplama, üstte geniş uçuş alanı ve kapı önünde 1.76 birimlik iniş boşluğu!)
+            float[] deckXs = { 34.3f, 36.9f, 39.5f, 42.1f };
             for (int i = 0; i < deckXs.Length; i++)
             {
                 CreateStonePlatform($"DividerDeck_Z4_{i + 1}", new Vector3(deckXs[i], groundTopY + 3.45f, 0f), stonePlatformSprite);
             }
+            CreateStonePlatform("DividerDeck_Z4_5", new Vector3(44.15f, groundTopY + 3.45f, 0f), stonePlatformSprite, widthScale: 0.76f);
 
             // Alt Kat Lav Çukuru & Kırılan Platformlar
             CreateLavaPool("LavaPool_Z4_Lower", new Vector3(36.3f, groundTopY - 0.06f, 0f), lavaSprite, lavaSprite1);
@@ -365,57 +332,35 @@ namespace KindFall.Editor
                 }
             }
 
-            // Prenses'in Alt Kat Yardım Butonu -> Üst Galerideki 2 Ok Yağmuru Tuzağını Ejderha için durdurur!
-            PressurePlate z4HelpDragonPlate = CreateCustomPlate(
-                "Plate_Z4_HelpDragon", new Vector3(39.7f, groundTopY + 0.12f, 0f),
-                plateSprite, onlyPrincess: true, allowDragon: false, releaseDelay: 0.35f,
-                releasedColor: Color.white, pressedColor: new Color(0.45f, 1f, 0.65f, 1f),
-                isCursedTrap: false);
-
-            CreateLinkedArrowTrap("UpperArrow_Z4_1", new Vector3(40.5f, ceilingY - 0.10f, 0f),
-                arrowDispenserSprite, dungeonArrowSprite, Vector2.down, fireOnTrigger: false,
-                triggers: new MonoBehaviour[] { z4HelpDragonPlate }, arrowSpeed: 7.8f, burstCount: 1,
-                fireInterval: 1.75f, initialDelay: 0.4f);
-            CreateLinkedArrowTrap("UpperArrow_Z4_2", new Vector3(42.2f, ceilingY - 0.10f, 0f),
-                arrowDispenserSprite, dungeonArrowSprite, Vector2.down, fireOnTrigger: false,
-                triggers: new MonoBehaviour[] { z4HelpDragonPlate }, arrowSpeed: 7.8f, burstCount: 1,
-                fireInterval: 1.75f, initialDelay: 1.25f);
-
-            // Alt Kat Lanetli Tuzak Plakası -> Kapı yanından yatay ok yaylımı fırlatır!
-            PressurePlate z4TrapPlate = CreateCustomPlate(
-                "TrapPlate_Z4_CorridorArrow", new Vector3(41.8f, groundTopY + 0.12f, 0f),
-                trapPlateSprite, onlyPrincess: true, allowDragon: false, releaseDelay: 0.15f,
-                releasedColor: Color.white, pressedColor: new Color(1f, 0.35f, 0.35f, 1f),
-                isCursedTrap: true);
-
-            CreateLinkedArrowTrap("WallArrow_Z4_LowerTrap", new Vector3(46.85f, groundTopY + 0.92f, 0f),
-                arrowDispenserSprite, dungeonArrowSprite, Vector2.left, fireOnTrigger: true,
-                triggers: new MonoBehaviour[] { z4TrapPlate }, arrowSpeed: 9.0f, burstCount: 2, burstDelay: 0.24f);
-
             // Çift Kilitli Geçit Butonları (Alt: Prenses, Üst: Ejderha -> Aynı anda basılınca kapı kalıcı açılır!)
             PressurePlate z4DualPrincessPlate = ConfigureExistingPlate(
                 GameObject.Find("PressurePlate"), new Vector3(44.2f, groundTopY + 0.12f, 0f),
-                plateSprite, onlyPrincess: true, allowDragon: false, releaseDelay: 0.25f);
+                plateSprite, onlyPrincess: true, allowDragon: false, releaseDelay: 0.85f);
 
             PressurePlate z4DualDragonPlate = CreateCustomPlate(
                 "Plate_Z4_DualDragon", new Vector3(44.2f, groundTopY + 3.84f, 0f),
-                plateSprite, onlyPrincess: false, allowDragon: true, releaseDelay: 0.25f,
+                plateSprite, onlyPrincess: false, allowDragon: true, releaseDelay: 0.85f,
                 releasedColor: Color.white, pressedColor: new Color(1f, 0.85f, 0.38f, 1f),
                 isCursedTrap: false);
+            if (z4DualDragonPlate.TryGetComponent(out BoxCollider2D dragonPlateCol))
+            {
+                dragonPlateCol.size = new Vector2(1.35f, 0.85f);
+                dragonPlateCol.offset = new Vector2(0f, 0.36f);
+            }
 
-            // Çift Kilitli Demir Parmaklıklı Geçit (x = +47.4 -> Ejderha'nın üst kattan aşağı süzülmesi için rahat 1.6 birim boşluk!)
+            // Çift Kilitli Demir Parmaklıklı Geçit (x = +47.4 -> Ejderha'nın üst kattan aşağı süzülmesi için 1.76 birimlik geniş boşluk!)
             ConfigureDualLockGate(
                 GameObject.Find("Door"), new Vector3(47.4f, groundTopY + 1.0f, 0f),
                 sideGateSprite, wallPillarSprite, groundTopY,
                 new MonoBehaviour[] { z4DualPrincessPlate, z4DualDragonPlate });
 
             // =========================================================================
-            // BÖLGE 5 (x = +48.5 .. +59.5): Final Diken & Ok Kaçış Sprinti -> Zümrüt Çıkış Portalı!
+            // BÖLGE 5 (x = +48.5 .. +59.5): Final Diken & Kaçış Sprinti -> Zümrüt Çıkış Portalı!
             // =========================================================================
-            CreateLavaPool("LavaPool_Z5_A", new Vector3(50.7f, groundTopY - 0.06f, 0f), lavaSprite, lavaSprite1);
+            CreateLavaPool("LavaPool_Z5_A", new Vector3(51.2f, groundTopY - 0.06f, 0f), lavaSprite, lavaSprite1);
             CreateLavaPool("LavaPool_Z5_B", new Vector3(53.5f, groundTopY - 0.06f, 0f), lavaSprite, lavaSprite1);
 
-            CreateStonePlatform("Platform_Z5_Step1", new Vector3(49.2f, groundTopY + 1.12f, 0f), stonePlatformSprite, widthScale: 0.88f);
+            CreateStonePlatform("Platform_Z5_Step1", new Vector3(50.15f, groundTopY + 1.05f, 0f), stonePlatformSprite, widthScale: 0.78f);
             CreateMovingPlatform("MovingBridge_Z5_Final", new Vector3(51.4f, groundTopY + 1.65f, 0f),
                 movingPlatformSprite, moveOffset: new Vector3(1.85f, 0.45f, 0f), speed: 2.3f,
                 requireTrigger: false, triggerSource: null);
@@ -434,16 +379,10 @@ namespace KindFall.Editor
             CreateFallingSpike("FallingSpike_Z5_2", new Vector3(53.7f, ceilingY - 0.15f, 0f), fallingSpikeSprite,
                 triggerHalfWidth: 1.45f, periodicInterval: 2.5f, phaseOffset: 1.25f, disableTrigger: z5SavePlate);
 
-            CreateLinkedArrowTrap("CeilingArrow_Z5_Final", new Vector3(52.2f, ceilingY - 0.10f, 0f),
-                arrowDispenserSprite, dungeonArrowSprite, Vector2.down, fireOnTrigger: false,
-                triggers: new MonoBehaviour[] { z5SavePlate }, arrowSpeed: 8.2f, burstCount: 1,
-                fireInterval: 2.1f, initialDelay: 0.7f);
-
             // =========================================================================
             // ÖĞRETİCİ İŞBİRLİĞİ TABELALARI (Keskin SDF ScreenSpaceOverlay)
             // =========================================================================
             CreateHintSign("Hint_L2_Shield", new Vector3(-0.7f, groundTopY + 3.45f, 0f), "tut_l2_shield_key", "tut_l2_shield_desc", tutPlaqueSprite, tutKeyBadgeSprite, sdfFont);
-            CreateHintSign("Hint_L2_Disarm", new Vector3(11.8f, groundTopY + 5.15f, 0f), "tut_l2_disarm_key", "tut_l2_disarm_desc", tutPlaqueSprite, tutKeyBadgeSprite, sdfFont);
             CreateHintSign("Hint_L2_Lift", new Vector3(24.6f, groundTopY + 3.05f, 0f), "tut_l2_lift_key", "tut_l2_lift_desc", tutPlaqueSprite, tutKeyBadgeSprite, sdfFont);
             CreateHintSign("Hint_L2_Dual", new Vector3(44.2f, groundTopY + 1.80f, 0f), "tut_l2_dual_key", "tut_l2_dual_desc", tutPlaqueSprite, tutKeyBadgeSprite, sdfFont);
 
@@ -494,20 +433,6 @@ namespace KindFall.Editor
             GameObject hudObj = new GameObject("CoopHudUI");
             CoopHudUI hud = hudObj.AddComponent<CoopHudUI>();
             LevelBuilder.ApplyUnifiedHudTheme(hud);
-
-            Sprite iceArrowSprite = ConfigureSprite("Assets/Art/Props/IceArrow.png", 48f, false);
-            GameObject arrowTrapObj = new GameObject("IceArrowTrap");
-            IceArrowTrap arrowTrap = arrowTrapObj.AddComponent<IceArrowTrap>();
-            SerializedObject atSO = new SerializedObject(arrowTrap);
-            if (iceArrowSprite != null) atSO.FindProperty("arrowSprite").objectReferenceValue = iceArrowSprite;
-            atSO.FindProperty("minInterval").floatValue = 3.8f;
-            atSO.FindProperty("maxInterval").floatValue = 5.6f;
-            atSO.FindProperty("spawnRelativeToDragon").boolValue = true;
-            atSO.FindProperty("spawnOffsetAhead").floatValue = 11.5f;
-            atSO.FindProperty("maxSpawnX").floatValue = 59.0f;
-            atSO.FindProperty("minTargetX").floatValue = -11.0f;
-            atSO.FindProperty("maxTargetX").floatValue = 54.0f;
-            atSO.ApplyModifiedPropertiesWithoutUndo();
 
             Directory.CreateDirectory(Path.GetDirectoryName(Level2Path)!);
             EditorSceneManager.SaveScene(level2, Level2Path);
@@ -719,6 +644,8 @@ namespace KindFall.Editor
             so.FindProperty("burstDelay").floatValue = burstDelay;
             so.FindProperty("fireInterval").floatValue = fireInterval;
             so.FindProperty("initialDelay").floatValue = initialDelay;
+            so.FindProperty("onlyTargetDragon").boolValue = true;
+            so.FindProperty("aimAtDragon").boolValue = true;
             so.FindProperty("dispenserRenderer").objectReferenceValue = sr;
             so.FindProperty("statusLight").objectReferenceValue = light2d;
 
@@ -831,7 +758,8 @@ namespace KindFall.Editor
                 SerializedObject dSO = new SerializedObject(doorCtrl);
                 dSO.FindProperty("stayOpenOnceOpened").boolValue = true;
                 dSO.FindProperty("instantClose").boolValue = false;
-                dSO.FindProperty("openOffset").vector3Value = new Vector3(0f, 2.25f, 0f);
+                dSO.FindProperty("openOffset").vector3Value = new Vector3(0f, 2.45f, 0f);
+                dSO.FindProperty("moveSpeed").floatValue = 3.2f;
                 dSO.FindProperty("shrinkYOnOpen").boolValue = false;
                 dSO.FindProperty("clipBarsIntoArch").boolValue = false;
                 if (barsTr != null) dSO.FindProperty("doorTransform").objectReferenceValue = barsTr;
@@ -845,8 +773,8 @@ namespace KindFall.Editor
                 dSO.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            // Çift kilitli kapı üstü duvar engeli (tavana kadar tam kapalı, birlikte açmak şart!)
-            CreateStonePillarWall("DoorLintel_Z4", new Vector3(pos.x, groundTopY + 4.45f, 0f), new Vector3(1.15f, 1.55f, 1f), wallPillarSprite, 5);
+            // Çift kilitli kapı üstü duvar engeli (altta 2.55 birimlik rahat geçit bırakır, üstü tavana kadar tam kapalı!)
+            CreateStonePillarWall("DoorLintel_Z4", new Vector3(pos.x, groundTopY + 4.88f, 0f), new Vector3(1.15f, 1.55f, 1f), wallPillarSprite, 5);
         }
 
         private static void CreateHintSign(string name, Vector3 pos, string keyId, string descId, Sprite plaqueSprite, Sprite keyBadgeSprite, TMP_FontAsset sdfFont)

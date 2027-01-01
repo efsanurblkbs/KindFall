@@ -26,8 +26,8 @@ namespace KindFall.Player.Princess
         {
             base.LogicUpdate();
 
-            // Zıplama girdisi geldiyse zıplama durumuna geçiş kontrolü
-            if (controller.ConsumeJumpBuffer())
+            // Zıplama girdisi geldiyse zıplama durumuna geçiş kontrolü (tünel içinde ayağa kalkamıyorsa engelle)
+            if ((!controller.IsCrouching || controller.CanStandUp()) && controller.ConsumeJumpBuffer())
             {
                 stateMachine.ChangeState(controller.JumpState);
                 return;

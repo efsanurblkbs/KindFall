@@ -20,8 +20,13 @@ namespace KindFall.Player.Princess
             // Zıplama başlangıcında yerçekimini varsayılan ölçeğe sıfırla
             controller.ResetGravityScale();
 
-            // Zıplama dikey fırlatma hızını uygula
+            // Zıplama dikey fırlatma hızını uygula ve ileri/geri girdi varsa ilk karede yatay hızı koru
             controller.SetVelocityY(controller.JumpForce);
+            if (Mathf.Abs(controller.MoveInput.x) > 0.05f)
+            {
+                controller.CheckFlip(controller.MoveInput.x);
+                controller.SetVelocityX(controller.MoveInput.x * controller.AirMoveSpeed);
+            }
             controller.ClearCoyoteTimer();
         }
 
@@ -42,14 +47,8 @@ namespace KindFall.Player.Princess
                 controller.CheckFlip(controller.MoveInput.x);
             }
 
-            // Duvara dokunuyorsa ve duvara doğru basıyorsa kayma durumuna geçiş
-            if (controller.CheckIsTouchingWall() && controller.IsPushingAgainstWall())
-            {
-                stateMachine.ChangeState(controller.WallSlideState);
-                return;
-            }
-
             // Dikey hız sıfır veya altına düştüğünde düşme durumuna geçiş
+            // (WallSlide yalnızca düşüş aşamasında tetiklenir; yükselirken ileri hızı kesmez)
             if (controller.CurrentVelocity.y <= 0f)
             {
                 stateMachine.ChangeState(controller.FallState);

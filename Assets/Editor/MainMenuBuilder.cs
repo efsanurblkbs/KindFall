@@ -66,6 +66,28 @@ namespace KindFall.Editor
             GameObject bgObj = CreateImageObj("WorldMapBackground", canvasObj.transform, bgSprite, new Color(0.9f, 0.95f, 1f, 1f));
             StretchFull(bgObj.GetComponent<RectTransform>());
 
+            // Sol Üst Köşe: Başlangıç (Ana) Menüsüne geri dönme butonu
+            GameObject backStartObj = new GameObject("BackToStartMenuButton");
+            backStartObj.transform.SetParent(canvasObj.transform, false);
+            RectTransform backStartRt = backStartObj.AddComponent<RectTransform>();
+            backStartRt.anchorMin = new Vector2(0f, 1f);
+            backStartRt.anchorMax = new Vector2(0f, 1f);
+            backStartRt.pivot = new Vector2(0.5f, 0.5f);
+            backStartRt.anchoredPosition = new Vector2(168f, -53f);
+            backStartRt.sizeDelta = new Vector2(280f, 58f);
+
+            Image backStartImg = backStartObj.AddComponent<Image>();
+            backStartImg.sprite = btnPlaqueSprite;
+            backStartImg.preserveAspect = true;
+            Button backStartBtn = backStartObj.AddComponent<Button>();
+            backStartBtn.targetGraphic = backStartImg;
+
+            Text backStartTxt = CreateText(backStartObj.transform, "Label", "«  Main Menu", 22, FontStyle.Bold,
+                new Color(0.99f, 0.94f, 0.78f, 1f), Vector2.zero, new Vector2(250f, 50f));
+            Outline backStartOut = backStartTxt.gameObject.AddComponent<Outline>();
+            backStartOut.effectColor = new Color(0.05f, 0.04f, 0.07f, 1f);
+            backStartOut.effectDistance = new Vector2(2f, -2f);
+
             // Sağ Üst Köşe: Açılış ekranıyla aynı stilde epik Büyücü Odası butonu (Coin bilgisi sadece Büyücü Odası içinde!)
             GameObject wizBtnObj = new GameObject("WizardRoomButton");
             wizBtnObj.transform.SetParent(canvasObj.transform, false);
@@ -234,6 +256,8 @@ namespace KindFall.Editor
             mSO.FindProperty("panelTitleText").objectReferenceValue = pTitle;
             mSO.FindProperty("panelSubtitleText").objectReferenceValue = pSub;
             mSO.FindProperty("closePanelButton").objectReferenceValue = closeBtn;
+            mSO.FindProperty("backToStartButton").objectReferenceValue = backStartBtn;
+            mSO.FindProperty("backToStartButtonText").objectReferenceValue = backStartTxt;
             mSO.FindProperty("wizardRoomButton").objectReferenceValue = wizardBtn;
             mSO.FindProperty("wizardRoomButtonText").objectReferenceValue = wizardBtnTxt;
             mSO.FindProperty("wizardRoomPanel").objectReferenceValue = wizardOverlay;

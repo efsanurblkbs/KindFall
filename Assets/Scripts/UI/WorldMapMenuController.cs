@@ -37,6 +37,8 @@ namespace KindFall.UI
         [SerializeField] private Button closePanelButton;
 
         [Header("Üst Menü & Büyücü Odası")]
+        [SerializeField] private Button backToStartButton;
+        [SerializeField] private Text backToStartButtonText;
         [SerializeField] private Button wizardRoomButton;
         [SerializeField] private Text wizardRoomButtonText;
         [SerializeField] private Text princessGoldText;
@@ -122,9 +124,188 @@ namespace KindFall.UI
             }
 
             SetupCinematicMapHierarchy();
+            EnsureBackToStartButton();
             BuildConnectedPathOverlay();
             BuildFadeOverlay();
             KindFallFontProvider.UpgradeLegacyTextsToSdf(transform);
+            AttachButtonHoverFx(backToStartButton);
+            AttachButtonHoverFx(wizardRoomButton);
+        }
+
+        private void Update()
+        {
+            if (isTransitioning || !WasEscapePressedThisFrame()) return;
+
+            if (wizardRoomPanel != null && wizardRoomPanel.activeSelf)
+            {
+                CloseWizardRoom();
+            }
+            else if (islandPathOverlay != null && islandPathOverlay.activeSelf)
+            {
+                CloseLevelPanel();
+            }
+            else if (levelSelectPanel != null && levelSelectPanel.activeSelf)
+            {
+                CloseLevelPanel();
+            }
+            else
+            {
+                ReturnToStartMenu();
+            }
+        }
+
+        private static bool WasEscapePressedThisFrame()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame) return true;
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetKeyDown(KeyCode.Escape)) return true;
+#endif
+            return false;
+        }
+
+        private static void AttachButtonHoverFx(Button btn)
+        {
+            if (btn == null) return;
+            Image img = btn.GetComponent<Image>();
+            if (img == null) return;
+            btn.transition = Selectable.Transition.None;
+            VictoryButtonFx fx = btn.gameObject.GetComponent<VictoryButtonFx>() ?? btn.gameObject.AddComponent<VictoryButtonFx>();
+            fx.Initialize(img, btn.interactable, isPrimary: false);
+        }
+
+        private void EnsureBackToStartButton()
+        {
+            if (backToStartButton == null)
+            {
+                Transform existing = transform.Find("BackToStartMenuButton");
+                if (existing != null)
+                {
+                    backToStartButton = existing.GetComponent<Button>();
+                    backToStartButtonText = existing.GetComponentInChildren<Text>(true);
+                }
+            }
+
+            if (backToStartButton == null)
+            {
+                GameObject btnObj = new GameObject("BackToStartMenuButton");
+                btnObj.transform.SetParent(transform, false);
+
+                if (wizardRoomButton != null && wizardRoomButton.transform.parent == transform)
+                {
+                    btnObj.transform.SetSiblingIndex(wizardRoomButton.transform.GetSiblingIndex());
+                }
+                else if (mapZoomRoot != null)
+                {
+                    btnObj.transform.SetSiblingIndex(mapZoomRoot.GetSiblingIndex() + 1);
+                }
+
+                RectTransform rt = btnObj.AddComponent<RectTransform>();
+                rt.anchorMin = new Vector2(0f, 1f);
+                rt.anchorMax = new Vector2(0f, 1f);
+                rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = new Vector2(168f, -53f);
+                rt.sizeDelta = new Vector2(280f, 58f);
+
+                Image img = btnObj.AddComponent<Image>();
+                Image wizImg = wizardRoomButton != null ? wizardRoomButton.GetComponent<Image>() : null;
+                if (wizImg != null && wizImg.sprite != null)
+                {
+                    img.sprite = wizImg.sprite;
+                    img.type = wizImg.type;
+                    img.color = Color.white;
+                    img.preserveAspect = true;
+                }
+                else
+                {
+                    img.color = new Color(0.14f, 0.12f, 0.18f, 0.94f);
+                    Outline border = btnObj.AddComponent<Outline>();
+                    border.effectColor = new Color(0.84f, 0.68f, 0.34f, 0.9f);
+                    border.effectDistance = new Vector2(2f, -2f);
+                }
+
+                backToStartButton = btnObj.AddComponent<Button>();
+                backToStartButton.targetGraphic = img;
+
+                Font font = KindFallFontProvider.GetMysticFont();
+                backToStartButtonText = CreatePathText(
+                    btnObj.transform,
+                    "Label",
+                    "«  Main Menu",
+                    22,
+                    FontStyle.Bold,
+                    new Color(0.99f, 0.94f, 0.78f, 1f),
+                    Vector2.zero,
+                    new Vector2(250f, 50f),
+                    font);
+                backToStartButtonText.raycastTarget = false;
+                Outline txtOut = backToStartButtonText.GetComponent<Outline>();
+                if (txtOut != null)
+                {
+                    txtOut.effectColor = new Color(0.05f, 0.04f, 0.07f, 1f);
+                    txtOut.effectDistance = new Vector2(2f, -2f);
+                }
+            }
+
+            if (backToStartButton != null)
+            {
+                backToStartButton.onClick.RemoveListener(ReturnToStartMenu);
+                backToStartButton.onClick.AddListener(ReturnToStartMenu);
+            }
+        }
+
+        public void ReturnToStartMenu()
+        {
+            if (isTransitioning) return;
+
+            if (GameProgressManager.SceneExistsInBuild("StartMenu"))
+            {
+                StartCoroutine(FadeToSceneRoutine("StartMenu"));
+            }
+            else if (SceneManager.sceneCountInBuildSettings > 0)
+            {
+                StartCoroutine(FadeToSceneByIndexRoutine(0));
+            }
+        }
+
+        private IEnumerator FadeToSceneRoutine(string sceneName)
+        {
+            isTransitioning = true;
+            yield return FadeOutOverlayRoutine(0.24f);
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(sceneName);
+        }
+
+        private IEnumerator FadeToSceneByIndexRoutine(int buildIndex)
+        {
+            isTransitioning = true;
+            yield return FadeOutOverlayRoutine(0.24f);
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(buildIndex);
+        }
+
+        private IEnumerator FadeOutOverlayRoutine(float duration)
+        {
+            if (fadeOverlayImage != null)
+            {
+                fadeOverlayImage.transform.SetAsLastSibling();
+                fadeOverlayImage.gameObject.SetActive(true);
+                fadeOverlayImage.raycastTarget = true;
+            }
+
+            float elapsed = 0f;
+            while (elapsed < duration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / duration);
+                if (fadeOverlayImage != null)
+                {
+                    fadeOverlayImage.color = new Color(0.02f, 0.03f, 0.05f, t);
+                }
+                yield return null;
+            }
         }
 
         private void OnEnable()
@@ -149,6 +330,7 @@ namespace KindFall.UI
             RefreshMapUI();
             RefreshCoinLabels();
             bool isEn = LocalizationManager.CurrentLanguage == GameLanguage.English;
+            if (backToStartButtonText != null) backToStartButtonText.text = isEn ? "«  Main Menu" : "«  Ana Menü";
             if (wizardRoomButtonText != null) wizardRoomButtonText.text = isEn ? "Wizard Room" : "Büyücü Odası";
             if (wizardRoomTitleText != null) wizardRoomTitleText.text = isEn ? "WIZARD CHAMBER (COMING SOON)" : "BÜYÜCÜ ODASI (YAKINDA)";
             if (wizardRoomDescText != null)
@@ -273,6 +455,7 @@ namespace KindFall.UI
         private IEnumerator CinematicZoomInRoutine(int islandIndex)
         {
             isTransitioning = true;
+            if (backToStartButton != null) backToStartButton.gameObject.SetActive(false);
             if (wizardRoomButton != null) wizardRoomButton.gameObject.SetActive(false);
             SetIslandLabelsVisible(false);
 
@@ -344,6 +527,7 @@ namespace KindFall.UI
                 mapZoomRoot.localScale = Vector3.one;
             }
 
+            if (backToStartButton != null) backToStartButton.gameObject.SetActive(true);
             if (wizardRoomButton != null) wizardRoomButton.gameObject.SetActive(true);
             RefreshMapUI();
             selectedIslandIndex = -1;

@@ -160,8 +160,8 @@ namespace KindFall.Player.Princess
 
         // Parametre Getter'ları
         public float MoveSpeed => moveSpeed;
-        public float AirMoveSpeed => airMoveSpeed;
-        public float JumpForce => jumpForce;
+        public float AirMoveSpeed => Mathf.Max(airMoveSpeed, moveSpeed * 0.96f);
+        public float JumpForce => Mathf.Max(jumpForce, 10.35f);
         public float MaxFallSpeed => maxFallSpeed;
         public float WallSlideMaxFallSpeed => wallSlideMaxFallSpeed;
         public Vector2 WallJumpDirection => wallJumpDirection;
@@ -197,6 +197,9 @@ namespace KindFall.Player.Princess
         private float standingColliderHeight = 1.08f;
         private Vector2 standingColliderLocalSize = new Vector2(0.55f, 1.08f);
         private Vector2 standingColliderLocalOffset = Vector2.zero;
+        private PhysicsMaterial2D runtimeFrictionlessMaterial;
+        private readonly RaycastHit2D[] groundCastHits = new RaycastHit2D[6];
+        private ContactFilter2D groundContactFilter;
 
         public bool IsFrozen { get; private set; }
         public bool IsDead { get; private set; }
@@ -210,6 +213,22 @@ namespace KindFall.Player.Princess
             if (anim == null) anim = GetComponentInChildren<Animator>();
             if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
+            // Platform yan yüzeylerine ve duvarlara zıplarken sürtünmeyle takılmayı önle
+            runtimeFrictionlessMaterial = new PhysicsMaterial2D("Princess_NoFriction")
+            {
+                friction = 0f,
+                bounciness = 0f
+            };
+            if (rb != null) rb.sharedMaterial = runtimeFrictionlessMaterial;
+            if (mainCollider != null) mainCollider.sharedMaterial = runtimeFrictionlessMaterial;
+
+            groundContactFilter = new ContactFilter2D
+            {
+                useLayerMask = true,
+                layerMask = groundLayer,
+                useTriggers = false
+            };
+
             rb.gravityScale = defaultGravityScale;
             baseScaleY = Mathf.Abs(transform.localScale.y) > 0.01f ? transform.localScale.y : 1f;
             if (mainCollider != null) standingColliderHeight = mainCollider.bounds.size.y;
@@ -221,6 +240,14 @@ namespace KindFall.Player.Princess
             DisableAttackHitbox();
 
             InitializeStateMachine();
+        }
+
+        private void OnDestroy()
+        {
+            if (runtimeFrictionlessMaterial != null)
+            {
+                Destroy(runtimeFrictionlessMaterial);
+            }
         }
 
         private void Start()
@@ -511,13 +538,36 @@ namespace KindFall.Player.Princess
         }
 
         /// <summary>
-        /// BoxCast kullanarak zemin temasını kontrol eder.
+        /// BoxCast kullanarak yalnızca gerçek üst zemin yüzeyleriyle (normal.y > 0.55) teması kontrol eder.
+        /// Platformların yan dikey duvarlarına sürtünürken yanlış yere "yerde" sayılmasını engeller.
         /// </summary>
         public bool CheckIsGrounded()
         {
-            Vector2 origin = GetGroundCheckOrigin();
-            RaycastHit2D hit = Physics2D.BoxCast(origin, groundCheckSize, 0f, Vector2.down, groundCheckDistance, groundLayer);
-            return hit.collider != null;
+            Vector2 footPos = GetGroundCheckOrigin();
+            float castWidth = groundCheckSize.x;
+            if (mainCollider != null)
+            {
+                castWidth = Mathf.Min(castWidth, mainCollider.bounds.size.x * 0.78f);
+            }
+
+            Vector2 castSize = new Vector2(Mathf.Max(0.25f, castWidth), 0.06f);
+            Vector2 castOrigin = new Vector2(footPos.x, footPos.y + 0.06f);
+            float castDist = Mathf.Max(groundCheckDistance, 0.06f) + 0.08f;
+
+            groundContactFilter.useLayerMask = true;
+            groundContactFilter.layerMask = groundLayer;
+            groundContactFilter.useTriggers = false;
+            int hitCount = Physics2D.BoxCast(castOrigin, castSize, 0f, Vector2.down, groundContactFilter, groundCastHits, castDist);
+            for (int i = 0; i < hitCount; i++)
+            {
+                RaycastHit2D hit = groundCastHits[i];
+                if (hit.collider == null || hit.collider == mainCollider || hit.collider.isTrigger) continue;
+                if (hit.normal.y > 0.55f)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>
@@ -571,7 +621,9 @@ namespace KindFall.Player.Princess
             RaycastHit2D chestHit = Physics2D.Raycast(chestOrigin, facingDir, wallCheckDistance, wallLayer);
             RaycastHit2D kneeHit = Physics2D.Raycast(kneeOrigin, facingDir, wallCheckDistance, wallLayer);
 
-            return chestHit.collider != null || kneeHit.collider != null;
+            bool validChest = chestHit.collider != null && !chestHit.collider.isTrigger && Mathf.Abs(chestHit.normal.x) > 0.7f;
+            bool validKnee = kneeHit.collider != null && !kneeHit.collider.isTrigger && Mathf.Abs(kneeHit.normal.x) > 0.7f;
+            return validChest || validKnee;
         }
 
         /// <summary>

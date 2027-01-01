@@ -13,6 +13,18 @@ namespace KindFall.Player.Princess
         {
         }
 
+        public override void Enter()
+        {
+            base.Enter();
+
+            // Zıplamadan inişte veya durum geçişinde ilk karede yatay hız kaybı olmasın
+            if (Mathf.Abs(controller.MoveInput.x) > 0.05f)
+            {
+                controller.CheckFlip(controller.MoveInput.x);
+                controller.SetVelocityX(controller.MoveInput.x * controller.MoveSpeed);
+            }
+        }
+
         public override void LogicUpdate()
         {
             base.LogicUpdate();

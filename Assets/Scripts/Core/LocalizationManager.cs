@@ -100,7 +100,7 @@ namespace KindFall.Core
 
             // Level 2 Co-Op Gauntlet Hints (EN / TR)
             { "tut_l2_shield_key", ("G / K", "G / K") },
-            { "tut_l2_shield_desc", ("Kalkanla Okları & Dikenleri Engelle", "Block Arrows & Spikes with Shield") },
+            { "tut_l2_shield_desc", ("Kalkanla Düşen Dikenleri Engelle", "Block Falling Spikes with Shield") },
             { "tut_l2_disarm_key", ("İŞ BİRLİĞİ", "CO-OP") },
             { "tut_l2_disarm_desc", ("Üstteki Buton Ok Tuzağını Durdurur", "Upper Switch Disarms Arrow Trap") },
             { "tut_l2_lift_key", ("İŞ BİRLİĞİ", "CO-OP") },

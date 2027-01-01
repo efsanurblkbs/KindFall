@@ -169,6 +169,7 @@ namespace KindFall.Player.Dragon
         private PrincessController carriedPrincess;
         private int originalSortingOrder;
         private bool hasStoredSortingOrder;
+        private PhysicsMaterial2D runtimeFrictionlessMaterial;
 
         #region Unity Lifecycle
         private void Awake()
@@ -177,11 +178,27 @@ namespace KindFall.Player.Dragon
             if (mainCollider == null) mainCollider = GetComponent<Collider2D>();
             if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
+            runtimeFrictionlessMaterial = new PhysicsMaterial2D("Dragon_NoFriction")
+            {
+                friction = 0f,
+                bounciness = 0f
+            };
+            if (rb != null) rb.sharedMaterial = runtimeFrictionlessMaterial;
+            if (mainCollider != null) mainCollider.sharedMaterial = runtimeFrictionlessMaterial;
+
             rb.constraints = RigidbodyConstraints2D.FreezeRotation;
             rb.gravityScale = 0f;
 
             CurrentStamina = maxStamina;
             InitializeStateMachine();
+        }
+
+        private void OnDestroy()
+        {
+            if (runtimeFrictionlessMaterial != null)
+            {
+                Destroy(runtimeFrictionlessMaterial);
+            }
         }
 
         private void Start()

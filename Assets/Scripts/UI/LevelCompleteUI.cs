@@ -703,6 +703,17 @@ namespace KindFall.UI
             pressedColor = new Color(0.86f, 0.84f, 0.82f, 1f);
         }
 
+        private void OnDisable()
+        {
+            hovered = false;
+            pressed = false;
+            transform.localScale = Vector3.one;
+            if (targetImage != null)
+            {
+                targetImage.color = baseColor;
+            }
+        }
+
         public void OnPointerEnter(PointerEventData eventData)
         {
             if (canInteract) hovered = true;

@@ -39,8 +39,11 @@ namespace KindFall.Player.Princess
                 return;
             }
 
-            // Duvara dokunuyor, düşüyor ve duvara doğru basıyorsa WallSlide'a geç
-            if (controller.CheckIsTouchingWall() && controller.IsPushingAgainstWall())
+            // Yalnızca havadayken ve aşağı düşerken duvara basılıyorsa WallSlide'a geç
+            if (!controller.CheckIsGrounded()
+                && controller.CurrentVelocity.y < -0.1f
+                && controller.CheckIsTouchingWall()
+                && controller.IsPushingAgainstWall())
             {
                 stateMachine.ChangeState(controller.WallSlideState);
                 return;

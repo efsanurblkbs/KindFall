@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
 using KindFall.Core.Interfaces;
 using KindFall.Player.Common;
 using KindFall.Player.Dragon;
@@ -27,14 +28,21 @@ namespace KindFall.World.Hazards
         [Header("Atış & Ok Ayarları")]
         [SerializeField] private Sprite arrowSprite;
         [SerializeField] private Vector2 fireDirection = Vector2.down;
-        [SerializeField] private float arrowSpeed = 8.4f;
+        [SerializeField] private float arrowSpeed = 7.2f;
         [SerializeField] private int burstCount = 2;
-        [SerializeField] private float burstDelay = 0.22f;
-        [SerializeField] private float fireInterval = 2.0f;
+        [SerializeField] private float burstDelay = 0.24f;
+        [SerializeField] private float fireInterval = 2.2f;
         [SerializeField] private float initialDelay = 0.6f;
         [SerializeField] private float activationRangeX = 14f;
         [SerializeField] private float muzzleOffset = 0.42f;
-        [SerializeField] private float retriggerCooldown = 1.15f;
+        [SerializeField] private float retriggerCooldown = 1.25f;
+
+        [Header("Hedefleme (Ejderha Odaklı)")]
+        [Tooltip("True: Oklar yalnızca Yavru Ejderha'yı hedef alır ve sadece Ejderha'ya hasar verir (Prenses'e zarar vermez).")]
+        [SerializeField] private bool onlyTargetDragon = true;
+        [Tooltip("True: Fırlatılan oklar fırlatıcının ön konisi içinde Ejderha'nın konumuna yönelir.")]
+        [SerializeField] private bool aimAtDragon = true;
+        [SerializeField] private float maxAimConeAngle = 55f;
 
         [Header("Görsel & Işık")]
         [SerializeField] private SpriteRenderer dispenserRenderer;
@@ -51,6 +59,13 @@ namespace KindFall.World.Hazards
 
         private void Awake()
         {
+            if (SceneManager.GetActiveScene().name == "Level_02")
+            {
+                DisableLevel2ArrowExtras();
+                gameObject.SetActive(false);
+                return;
+            }
+
             if (dispenserRenderer == null) dispenserRenderer = GetComponentInChildren<SpriteRenderer>();
 
             for (int i = 0; i < triggerSources.Count; i++)
@@ -61,6 +76,21 @@ namespace KindFall.World.Hazards
             }
 
             nextFireTime = Time.time + initialDelay;
+        }
+
+        private void DisableLevel2ArrowExtras()
+        {
+            for (int i = 0; i < triggerSources.Count; i++)
+            {
+                MonoBehaviour src = triggerSources[i];
+                if (src == null) continue;
+                // Plate_Z5_DragonSave aynı zamanda FallingSpike_Z5_2'yi kapattığı için aktif kalır
+                if (src.gameObject.name == "Plate_Z5_DragonSave") continue;
+                src.gameObject.SetActive(false);
+            }
+
+            GameObject disarmHint = GameObject.Find("Hint_L2_Disarm");
+            if (disarmHint != null) disarmHint.SetActive(false);
         }
 
         private void Start()
@@ -139,10 +169,20 @@ namespace KindFall.World.Hazards
 
         private bool IsAnyPlayerInRange()
         {
-            if (princess == null) princess = FindFirstObjectByType<PrincessController>();
             if (dragon == null) dragon = FindFirstObjectByType<DragonController>();
 
             float myX = transform.position.x;
+            if (onlyTargetDragon)
+            {
+                if (dragon == null) return false;
+                if (Mathf.Abs(dragon.transform.position.x - myX) > activationRangeX) return false;
+
+                Vector2 baseDir = fireDirection.sqrMagnitude > 0.001f ? fireDirection.normalized : Vector2.down;
+                Vector2 toDragon = (Vector2)dragon.transform.position - (Vector2)transform.position;
+                return toDragon.sqrMagnitude > 0.01f && Vector2.Dot(toDragon.normalized, baseDir) > 0.10f;
+            }
+
+            if (princess == null) princess = FindFirstObjectByType<PrincessController>();
             if (princess != null && Mathf.Abs(princess.transform.position.x - myX) <= activationRangeX) return true;
             if (dragon != null && Mathf.Abs(dragon.transform.position.x - myX) <= activationRangeX) return true;
             return false;
@@ -156,7 +196,7 @@ namespace KindFall.World.Hazards
                 statusLight.color = new Color(1f, 0.55f, 0.16f, 1f);
                 statusLight.intensity = 1.6f;
             }
-            yield return new WaitForSeconds(0.14f);
+            yield return new WaitForSeconds(0.24f);
 
             int count = Mathf.Max(1, burstCount);
             for (int i = 0; i < count; i++)
@@ -169,10 +209,30 @@ namespace KindFall.World.Hazards
             UpdateStatusVisuals();
         }
 
+        private Vector2 ResolveFireDirection()
+        {
+            Vector2 baseDir = fireDirection.sqrMagnitude > 0.001f ? fireDirection.normalized : Vector2.down;
+            if (!onlyTargetDragon || !aimAtDragon) return baseDir;
+
+            if (dragon == null) dragon = FindFirstObjectByType<DragonController>();
+            if (dragon == null) return baseDir;
+
+            Vector2 toDragon = (Vector2)dragon.transform.position - (Vector2)transform.position;
+            if (toDragon.sqrMagnitude <= 0.01f) return baseDir;
+
+            float signedAngle = Vector2.SignedAngle(baseDir, toDragon.normalized);
+            float clampedAngle = Mathf.Clamp(signedAngle, -maxAimConeAngle, maxAimConeAngle);
+            float rad = clampedAngle * Mathf.Deg2Rad;
+            float cos = Mathf.Cos(rad);
+            float sin = Mathf.Sin(rad);
+            return new Vector2(baseDir.x * cos - baseDir.y * sin, baseDir.x * sin + baseDir.y * cos).normalized;
+        }
+
         private void SpawnArrow()
         {
-            Vector2 dir = fireDirection.sqrMagnitude > 0.001f ? fireDirection.normalized : Vector2.down;
+            Vector2 dir = ResolveFireDirection();
             Vector3 spawnPos = transform.position + (Vector3)(dir * muzzleOffset);
+            float effectiveSpeed = onlyTargetDragon && aimAtDragon ? Mathf.Min(arrowSpeed, 7.2f) : arrowSpeed;
 
             GameObject arrowObj = new GameObject("DungeonTrapArrow");
             arrowObj.transform.position = spawnPos;
@@ -189,7 +249,7 @@ namespace KindFall.World.Hazards
 
             Rigidbody2D rb = arrowObj.AddComponent<Rigidbody2D>();
             rb.bodyType = RigidbodyType2D.Kinematic;
-            rb.linearVelocity = dir * arrowSpeed;
+            rb.linearVelocity = dir * effectiveSpeed;
 
             GameObject glowObj = new GameObject("ArrowGlow");
             glowObj.transform.SetParent(arrowObj.transform, false);
@@ -200,7 +260,8 @@ namespace KindFall.World.Hazards
             glow.pointLightInnerRadius = 0.18f;
             glow.pointLightOuterRadius = 1.4f;
 
-            arrowObj.AddComponent<DungeonArrowProjectile>();
+            DungeonArrowProjectile projectile = arrowObj.AddComponent<DungeonArrowProjectile>();
+            projectile.Initialize(onlyTargetDragon);
         }
 
         private void UpdateStatusVisuals()
@@ -241,16 +302,23 @@ namespace KindFall.World.Hazards
     }
 
     /// <summary>
-    /// Fırlatılan zindan okunun hem Prenses'e hem Ejderha'ya hasar vermesini,
-    /// Prenses'in Kalkan/Parry (G/K) ile oku savuşturabilmesini ve taş duvarlarda kırılmasını sağlar.
+    /// Fırlatılan zindan okunun varsayılan olarak yalnızca Yavru Ejderha'ya hasar vermesini,
+    /// Prenses'in isterse Kalkan/Parry (G/K) ile oku havada keserek Ejderha'yı koruyabilmesini
+    /// ve taş duvarlarda kırılmasını sağlar.
     /// </summary>
     public class DungeonArrowProjectile : MonoBehaviour
     {
+        private bool onlyDamageDragon = true;
         private float lifeTime = 4.2f;
         private float spawnTime;
         private int groundLayer;
         private int wallLayer;
         private static Sprite sparkSprite;
+
+        public void Initialize(bool dragonOnly)
+        {
+            onlyDamageDragon = dragonOnly;
+        }
 
         private void Awake()
         {
@@ -276,6 +344,11 @@ namespace KindFall.World.Hazards
                 {
                     SpawnSparks(transform.position, new Color(1f, 0.92f, 0.48f, 1f));
                     Destroy(gameObject);
+                    return;
+                }
+
+                if (onlyDamageDragon)
+                {
                     return;
                 }
 
